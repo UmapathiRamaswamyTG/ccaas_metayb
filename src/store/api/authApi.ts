@@ -1,4 +1,8 @@
 import { baseApi } from "./baseApi";
+import {
+  setCredentials,
+  setUser,
+} from "../slices/authSlice";
 import type { AuthUser } from "../slices/authSlice";
 
 export interface LoginRequest {
@@ -14,21 +18,19 @@ export interface RegisterRequest {
 }
 
 export interface LoginResponse {
-  token?: string;
-  accessToken?: string;
-  user?: AuthUser;
-  message?: string;
-  data?: {
-    token?: string;
-    accessToken?: string;
-    user?: AuthUser;
-  };
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
 }
 
 export interface RegisterResponse {
-  message?: string;
-  user?: AuthUser;
-  data?: unknown;
+  id: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface LogoutRequest {
+  refreshToken?: string | null;
 }
 
 export const normalizeEmail = (
@@ -59,6 +61,15 @@ export const authApi = baseApi.injectEndpoints({
           password: body.password,
         },
       }),
+
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(setCredentials(data));
+        } catch {
+          // The component shows the error from the mutation result.
+        }
+      },
     }),
 
     register: builder.mutation<
@@ -74,6 +85,29 @@ export const authApi = baseApi.injectEndpoints({
         },
       }),
     }),
+
+    me: builder.query<AuthUser, void>({
+      query: () => "/auth/me",
+
+      providesTags: ["Auth"],
+
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(setUser(data));
+        } catch {
+          // A 401 is handled by the base query.
+        }
+      },
+    }),
+
+    logout: builder.mutation<void, LogoutRequest>({
+      query: ({ refreshToken }) => ({
+        url: "/auth/logout",
+        method: "POST",
+        body: refreshToken ? { refreshToken } : {},
+      }),
+    }),
   }),
 
   overrideExisting: false,
@@ -82,4 +116,6 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useLoginMutation,
   useRegisterMutation,
+  useMeQuery,
+  useLogoutMutation,
 } = authApi;
