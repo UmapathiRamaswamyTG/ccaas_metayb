@@ -23,14 +23,6 @@ import {
 } from "../store/api/authApi";
 
 import {
-  setCredentials,
-} from "../store/slices/authSlice";
-
-import {
-  useAppDispatch,
-} from "../store/hooks";
-
-import {
   getApiErrorMessage,
 } from "../utils/apiError";
 
@@ -73,7 +65,6 @@ const fieldStyles = {
 
 export default function Login() {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
 
   const [login, { isLoading }] =
     useLoginMutation();
@@ -85,69 +76,47 @@ export default function Login() {
 
   const [error, setError] = useState("");
 
-  const handleLogin = (
-  event: FormEvent<HTMLFormElement>
-) => {
-  event.preventDefault();
-  setError("");
+  const handleLogin = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    setError("");
 
-  const username = email.trim().toLowerCase();
+    const formattedEmail = normalizeEmail(email);
 
-  const formattedEmail =
-    username && !username.includes("@")
-      ? `${username}@metayb.ai`
-      : username;
+    if (!formattedEmail) {
+      setError("Please enter your username.");
+      return;
+    }
 
-  if (!formattedEmail) {
-    setError("Please enter your username.");
-    return;
-  }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formattedEmail)) {
+      setError("Please enter a valid username or email.");
+      return;
+    }
 
-  if (!emailRegex.test(formattedEmail)) {
-    setError("Please enter a valid username or email.");
-    return;
-  }
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
 
-  if (!password) {
-    setError("Please enter your password.");
-    return;
-  }
-
-  if (!import.meta.env.DEV) {
-    setError("Mock login is available only in development mode.");
-    return;
-  }
-
-  const role =
-    formattedEmail === "admin@metayb.ai"
-      ? "ADMIN"
-      : formattedEmail === "agent@metayb.ai"
-        ? "AGENT"
-        : null;
-
-  if (!role || password !== "demo123") {
-    setError("Invalid demo username or password.");
-    return;
-  }
-
-  dispatch(
-    setCredentials({
-      user: {
+    try {
+      // On success, authApi stores the user and tokens in Redux.
+      await login({
         email: formattedEmail,
-        role,
-      },
-      accessToken: "local-preview-only",
-    })
-  );
+        password,
+      }).unwrap();
 
-  sessionStorage.removeItem("demoSession");
+      sessionStorage.removeItem("demoSession");
 
-  navigate("/dashboard", {
-    replace: true,
-  });
-};
+      navigate("/dashboard", {
+        replace: true,
+      });
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
 
   return (
     <Box className="ml-page">
