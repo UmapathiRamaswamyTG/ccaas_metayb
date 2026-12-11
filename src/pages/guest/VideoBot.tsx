@@ -24,7 +24,7 @@ export default function VideoBot() {
           initialStep={searchParams.get("step") === "later" ? "later" : "choose"}
           onCallReady={(join) => {
             saveCallSession({ ...join, demoToken: token });
-            navigate("/videobot/call");
+            navigate(`/video-meet?token=${encodeURIComponent(join.sessionToken)}`);
           }}
         />
 

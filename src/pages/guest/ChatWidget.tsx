@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -8,10 +8,10 @@ import { CircularProgress, IconButton, Tooltip } from "@mui/material";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import SendRounded from "@mui/icons-material/SendRounded";
 import VideoCallOutlined from "@mui/icons-material/VideoCallOutlined";
+import EventOutlined from "@mui/icons-material/EventOutlined";
 
 import DemoBookingFlow from "../../components/demo/DemoBookingFlow";
 import type { DemoStep } from "../../components/demo/DemoBookingFlow";
-import { saveCallSession } from "./liveCallStorage";
 import {
   useAskDemoMutation,
   useGetDemoQuery,
@@ -46,7 +46,6 @@ const postToHost = (type: string) =>
   window.parent?.postMessage({ type }, "*");
 
 export default function ChatWidget() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("id") ?? "";
 
@@ -119,11 +118,15 @@ export default function ChatWidget() {
   const unavailable = !token || (!isLoading && (error || !demo));
   const canChat = Boolean(demo?.ready) && !unavailable;
 
-  // Live call: the host script grows the widget into a full-screen popup.
-  const startCall = (join: Parameters<typeof saveCallSession>[0]) => {
-    saveCallSession(join);
-    postToHost("metamate:expand");
-    navigate("/videobot/call?embed=1");
+  // Instant demo: the live call opens in its own tab at /video-meet (opened right in the
+  // click, so popup blockers allow it); the chat stays here.
+  const openInstantDemo = () => {
+    window.open(`${window.location.origin}/video-meet?demo=${encodeURIComponent(token)}`, "_blank", "noopener");
+    setDemoStep(null);
+    addMessage({
+      role: "assistant",
+      text: "Your live demo opened in a new tab. MetaMate is waiting for you there!",
+    });
   };
 
   return (
@@ -139,18 +142,26 @@ export default function ChatWidget() {
           </small>
         </div>
 
-        {demo && (
-          <Tooltip describeChild title="Live AI video demo now, or schedule for later">
-            <button
-              type="button"
-              className="mmw-demo"
-              aria-expanded={demoStep !== null}
-              onClick={() => setDemoStep("choose")}
-            >
-              <VideoCallOutlined fontSize="small" />
-              Book a demo
-            </button>
-          </Tooltip>
+        {demo?.ready && (
+          <>
+            <Tooltip describeChild title="Start a live video demo with MetaMate now (opens a new tab)">
+              <button type="button" className="mmw-demo" onClick={openInstantDemo}>
+                <VideoCallOutlined fontSize="small" />
+                Instant demo
+              </button>
+            </Tooltip>
+            <Tooltip title="Schedule a demo for later">
+              <IconButton
+                size="small"
+                aria-label="Schedule a demo for later"
+                aria-expanded={demoStep !== null}
+                onClick={() => setDemoStep("later")}
+                sx={{ color: "#c8f58d" }}
+              >
+                <EventOutlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </>
         )}
 
         <IconButton
@@ -286,7 +297,8 @@ export default function ChatWidget() {
               compact
               token={token}
               initialStep={demoStep}
-              onCallReady={(join) => startCall({ ...join, demoToken: token })}
+              onCallReady={() => {}}
+              onDemoNow={openInstantDemo}
             />
           </div>
         </div>

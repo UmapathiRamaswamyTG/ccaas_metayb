@@ -7,9 +7,10 @@ import EventOutlined from "@mui/icons-material/EventOutlined";
 import ArrowBackOutlined from "@mui/icons-material/ArrowBackOutlined";
 import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
 
+import StartLiveDemoForm from "./StartLiveDemoForm";
+
 import {
   useCreateBookingMutation,
-  useCreateLiveSessionMutation,
   useGetDemoQuery,
 } from "../../store/api/demoApi";
 import type { LiveSessionJoin } from "../../store/api/demoApi";
@@ -36,12 +37,15 @@ export default function DemoBookingFlow({
   token,
   initialStep = "choose",
   onCallReady,
+  onDemoNow,
   compact = false,
 }: {
   token: string;
   initialStep?: Step;
   /** Called with the join details once the live session is created. */
   onCallReady: (join: LiveSessionJoin) => void;
+  /** "Demo now" handled elsewhere (e.g. the chat widget opens /video-meet in a new tab). */
+  onDemoNow?: () => void;
   compact?: boolean;
 }) {
 
@@ -49,14 +53,11 @@ export default function DemoBookingFlow({
     skip: !token,
   });
 
-  const [createSession, { isLoading: isStarting }] =
-    useCreateLiveSessionMutation();
   const [createBooking, { isLoading: isBooking }] =
     useCreateBookingMutation();
 
   const [step, setStep] = useState<Step>(initialStep);
   const [formError, setFormError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [bookedAt, setBookedAt] = useState("");
 
   const [name, setName] = useState("");
@@ -67,32 +68,7 @@ export default function DemoBookingFlow({
 
   const goTo = (next: Step) => {
     setFormError("");
-    setBusy(false);
     setStep(next);
-  };
-
-  const handleStartNow = async (event: FormEvent) => {
-    event.preventDefault();
-    setFormError("");
-    setBusy(false);
-
-    try {
-      const join = await createSession({
-        token,
-        visitorName: name.trim(),
-        visitorEmail: email.trim() || undefined,
-      }).unwrap();
-
-      onCallReady(join);
-    } catch (err) {
-      const status =
-        typeof err === "object" && err && "status" in err
-          ? (err as { status: unknown }).status
-          : null;
-      // Busy (503) or too many attempts (429): offer "Schedule" instead.
-      setBusy(status === 503 || status === 429);
-      setFormError(getApiErrorMessage(err));
-    }
   };
 
   const handleBook = async (event: FormEvent) => {
@@ -174,69 +150,13 @@ export default function DemoBookingFlow({
 
     if (step === "now") {
       return (
-        <form className="vb-form" onSubmit={handleStartNow}>
-          {backButton}
-          <h2>Start your live demo</h2>
-          <p>
-            MetaMate, our AI guide, will show you {demo.name} on screen and
-            answer your questions. You can bring in a human specialist at any
-            time. Please allow microphone access when asked.
-          </p>
-
-          <label>
-            Your name
-            <input
-              required
-              autoFocus
-              maxLength={120}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Priya"
-            />
-          </label>
-
-          <label>
-            Work email <small>(optional)</small>
-            <input
-              type="email"
-              maxLength={254}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
-            />
-          </label>
-
-          {formError && (
-            <Alert
-              severity={busy ? "warning" : "error"}
-              action={
-                busy ? (
-                  <Button color="inherit" size="small" onClick={() => goTo("later")}>
-                    Schedule
-                  </Button>
-                ) : undefined
-              }
-            >
-              {formError}
-            </Alert>
-          )}
-
-          <Button
-            type="submit"
-            variant="contained"
-            size="large"
-            disabled={isStarting || !name.trim()}
-            startIcon={
-              isStarting ? (
-                <CircularProgress size={18} color="inherit" />
-              ) : (
-                <VideoCallOutlined />
-              )
-            }
-          >
-            {isStarting ? "Connecting…" : "Start video demo"}
-          </Button>
-        </form>
+        <StartLiveDemoForm
+          token={token}
+          demoName={demo.name}
+          onCallReady={onCallReady}
+          onBack={() => goTo("choose")}
+          onSchedule={() => goTo("later")}
+        />
       );
     }
 
@@ -334,7 +254,7 @@ export default function DemoBookingFlow({
             <button
               type="button"
               className="vb-choice"
-              onClick={() => goTo("now")}
+              onClick={() => (onDemoNow ? onDemoNow() : goTo("now"))}
             >
               <VideoCallOutlined />
               <strong>Demo now</strong>
