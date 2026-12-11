@@ -90,6 +90,14 @@ export const liveApi = baseApi.injectEndpoints({
       invalidatesTags: ["LiveSession"],
     }),
 
+    /** The specialist's call page is still open (every 20 s; keeps them "in a call"). */
+    liveSessionHeartbeat: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/live-sessions/${encodeURIComponent(id)}/heartbeat`,
+        method: "POST",
+      }),
+    }),
+
     endLiveSession: builder.mutation<void, string>({
       query: (id) => ({
         url: `/live-sessions/${encodeURIComponent(id)}/end`,
@@ -108,4 +116,5 @@ export const {
   useUpdateAgentStatusMutation,
   useJoinLiveSessionMutation,
   useEndLiveSessionMutation,
+  useLiveSessionHeartbeatMutation,
 } = liveApi;

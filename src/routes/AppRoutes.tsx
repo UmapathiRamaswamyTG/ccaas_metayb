@@ -21,6 +21,7 @@ import VideoBot from "../pages/guest/VideoBot";
 // Call pages pull in LiveKit (large); load them only when a call is opened,
 // so the embedded chat widget stays light.
 const LiveDemoCall = lazy(() => import("../pages/guest/LiveDemoCall"));
+const VideoMeet = lazy(() => import("../pages/guest/VideoMeet"));
 const SpecialistCall = lazy(() => import("../pages/live/SpecialistCall"));
 
 const CallLoading = ({ children }: { children: ReactNode }) => (
@@ -79,6 +80,13 @@ export default function AppRoutes() {
       <Route path="/videobot/call" element={
           <CallLoading>
             <LiveDemoCall />
+          </CallLoading>
+        } />
+
+      {/* The visitor's meeting page: ?demo=<product link> starts a call, ?token=<call link> joins it */}
+      <Route path="/video-meet" element={
+          <CallLoading>
+            <VideoMeet />
           </CallLoading>
         } />
 

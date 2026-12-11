@@ -25,10 +25,11 @@ type StateWithAuth = { auth: AuthState };
 const getAuth = (api: Pick<BaseQueryApi, "getState">) =>
   (api.getState() as StateWithAuth).auth;
 
+export const API_BASE_URL: string =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:3000/api";
+
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl:
-    import.meta.env.VITE_API_BASE_URL ||
-    "http://127.0.0.1:3000/api",
+  baseUrl: API_BASE_URL,
 
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as StateWithAuth).auth
