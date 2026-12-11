@@ -326,26 +326,6 @@ export default function Login() {
                     sx={fieldStyles}
                   />
 
-                  <Box
-                    sx={{
-                      mt: 1,
-                      color: "#98AA9C",
-                      fontSize: 11,
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    No need to enter{" "}
-                    <Box
-                      component="span"
-                      sx={{
-                        color: "#C8F58D",
-                        fontWeight: 600,
-                      }}
-                    >
-                      @metayb.ai
-                    </Box>
-                    . We'll add it automatically.
-                  </Box>
                 </div>
 
                 {/* Password */}

@@ -272,6 +272,63 @@
   background: var(--primary);
 }
 
+.md-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 30px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.md-availability:hover,
+.md-availability:focus-visible {
+  background: #ffffff0d;
+}
+
+.md-availability i,
+.md-availability-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6f7d72;
+}
+
+.md-availability-dept {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.md-availability-dept::after {
+  content: " ·";
+}
+
+.md-availability-ready {
+  border-color: #4f7a3f;
+}
+
+.md-availability-ready i,
+.md-availability-dot.md-availability-ready {
+  background: var(--primary);
+  box-shadow: 0 0 0 3px #c8f58d2e;
+}
+
+.md-availability-busy i,
+.md-availability-dot.md-availability-busy {
+  background: #f5b84d;
+}
+
+.md-availability-menu {
+  min-width: 260px;
+}
+
 .md-profile strong {
   display: block;
   font-size: 13px;
@@ -704,6 +761,18 @@
   justify-content: flex-end;
   gap: 4px;
   white-space: nowrap;
+}
+
+.md-dept-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--primary);
+  background: #c8f58d1a;
+  border: 1px solid #c8f58d40;
 }
 
 .md-status {
@@ -1243,6 +1312,10 @@
 }
 
 @media (max-width: 760px) {
+  .md-availability-dept {
+    display: none;
+  }
+
   .md-crawl-form,
   .md-dialog-row {
     grid-template-columns: 1fr;

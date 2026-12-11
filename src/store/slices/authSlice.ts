@@ -1,6 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 
+/** Live call availability of a team member. */
+export type AgentStatus = "ready" | "busy" | "offline";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -9,6 +12,7 @@ export interface AuthUser {
   roleId: number | null;
   department: string | null;
   departmentId: number | null;
+  agentStatus?: AgentStatus;
 }
 
 export interface AuthState {
@@ -93,6 +97,10 @@ const authSlice = createSlice({
       state.user = action.payload;
     },
 
+    setAgentStatus: (state, action: PayloadAction<AgentStatus>) => {
+      if (state.user) state.user.agentStatus = action.payload;
+    },
+
     clearAuth: () => emptyState,
   },
 });
@@ -101,6 +109,7 @@ export const {
   setCredentials,
   setTokens,
   setUser,
+  setAgentStatus,
   clearAuth,
 } = authSlice.actions;
 

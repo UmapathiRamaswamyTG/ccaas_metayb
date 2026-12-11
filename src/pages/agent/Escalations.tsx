@@ -16,6 +16,9 @@ import {
 } from "../../store/api/liveApi";
 import type { LiveSession, LiveSessionStatus } from "../../store/api/liveApi";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { chimeOnceFor } from "../../utils/chime";
+import { formatElapsed as elapsed } from "../../utils/date";
+import { useAppSelector } from "../../store/hooks";
 
 const QUEUE: LiveSessionStatus[] = [
   "human_requested",
@@ -31,48 +34,9 @@ const STATUS_LABEL: Record<LiveSessionStatus, string> = {
   ended: "Ended",
 };
 
-function elapsed(from: string | null, now: number) {
-  if (!from) return "—";
-  const seconds = Math.max(
-    0,
-    Math.round((now - new Date(from).getTime()) / 1000),
-  );
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 60
-    ? `${minutes}m ${seconds % 60}s`
-    : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
-
-// A short two-tone chime, so no audio file is needed.
-function playChime() {
-  try {
-    const ctx = new AudioContext();
-    [880, 1320].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
-      gain.gain.exponentialRampToValueAtTime(
-        0.25,
-        ctx.currentTime + i * 0.18 + 0.02,
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        ctx.currentTime + i * 0.18 + 0.3,
-      );
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.18);
-      osc.stop(ctx.currentTime + i * 0.18 + 0.32);
-    });
-    setTimeout(() => ctx.close(), 1000);
-  } catch {
-    // audio not available
-  }
-}
-
 function notify(session: LiveSession) {
-  playChime();
+  // The incoming-call popup may already have chimed for this call.
+  if (!chimeOnceFor(session.id)) return;
   if ("Notification" in window && Notification.permission === "granted") {
     new Notification("A visitor wants to talk to a human", {
       body: `${session.visitorName} · ${session.productName}${
@@ -85,6 +49,7 @@ function notify(session: LiveSession) {
 
 export default function Escalations() {
   const navigate = useNavigate();
+  const myEmail = useAppSelector((state) => state.auth.user?.email);
   const {
     data: sessions = [],
     isLoading,
@@ -138,6 +103,10 @@ export default function Escalations() {
   const waiting = sessions.filter((s) => s.status === "human_requested");
   const others = sessions.filter((s) => s.status !== "human_requested");
 
+  // Only one specialist can be in a call; another can rejoin their own.
+  const takenByOther = (s: LiveSession) =>
+    s.status === "human_joined" && s.humanAgentEmail !== myEmail;
+
   const renderRows = (rows: LiveSession[], highlight: boolean) =>
     rows.map((s) => (
       <tr key={s.id} className={highlight ? "md-row-alert" : undefined}>
@@ -146,6 +115,13 @@ export default function Escalations() {
           {s.visitorEmail && <div className="md-hint">{s.visitorEmail}</div>}
         </td>
         <td>{s.productName}</td>
+        <td>
+          {s.departmentName ? (
+            <span className="md-dept-tag">{s.departmentName}</span>
+          ) : (
+            <span className="md-hint">Any</span>
+          )}
+        </td>
         <td>
           <span className={`md-status md-status-${s.status}`}>
             {STATUS_LABEL[s.status]}
@@ -161,7 +137,7 @@ export default function Escalations() {
             <Button
               size="small"
               variant={highlight ? "contained" : "outlined"}
-              disabled={isJoining}
+              disabled={isJoining || takenByOther(s)}
               startIcon={
                 isJoining && joiningId === s.id ? (
                   <CircularProgress size={14} />
@@ -169,7 +145,7 @@ export default function Escalations() {
               }
               onClick={() => handleJoin(s.id)}
             >
-              Join call
+              {takenByOther(s) ? "Taken" : "Join call"}
             </Button>
           </div>
         </td>
@@ -248,6 +224,7 @@ export default function Escalations() {
                 <tr>
                   <th>Visitor</th>
                   <th>Product</th>
+                  <th>Department</th>
                   <th>Status</th>
                   <th>Reason</th>
                   <th>Waiting / duration</th>
