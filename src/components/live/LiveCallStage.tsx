@@ -36,8 +36,9 @@ function roleLabel(p: Participant, localIdentity?: string) {
   return "Customer";
 }
 
+// Only a camera that is on AND actually received; otherwise <VideoTrack> is just a black box.
 const liveCamera = (camera?: TrackReference) =>
-  camera && !camera.publication.isMuted ? camera : undefined;
+  camera && !camera.publication.isMuted && camera.publication.track ? camera : undefined;
 
 function PersonTile({
   participant,
@@ -189,8 +190,9 @@ export default function LiveCallStage({
   const others = participants.filter((p) => !isAgent(p) && p.identity !== localIdentity);
   const specialistHere = others.some((p) => isHuman(p.identity));
 
-  // The specialist always sees the people view; the visitor switches once MetaMate hands over.
-  const phase = mode === "specialist" || aiLeft || (!agent && specialistHere) ? "human" : "ai";
+  // The specialist always sees the people view; the visitor switches as soon as the specialist
+  // is in the call (MetaMate may still be saying goodbye at the side) or MetaMate has left.
+  const phase = mode === "specialist" || aiLeft || specialistHere ? "human" : "ai";
 
   // A specialist sharing their screen takes over the stage from the AI's website view.
   const share =

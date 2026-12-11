@@ -61,13 +61,18 @@ export default function IncomingCallPopup() {
   });
   const [joinCall, { isLoading: joining, originalArgs: joiningId }] = useJoinLiveSessionMutation();
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Calls whose Accept failed: kept on screen (even if the list no longer offers them) with
+  // the error, "Try again" and "Open call", so the specialist always has a way in.
+  const [failed, setFailed] = useState<Record<string, { call: LiveSession; message: string }>>({});
   const [now, setNow] = useState(() => Date.now());
 
-  const calls = useMemo(
-    () => (ready && !data?.inCall ? (data?.sessions ?? []).filter((s) => !dismissed.has(s.id)) : []),
-    [ready, data, dismissed],
-  );
+  const calls = useMemo(() => {
+    const offered = ready && !data?.inCall ? (data?.sessions ?? []).filter((s) => !dismissed.has(s.id)) : [];
+    const stuck = Object.values(failed)
+      .map((f) => f.call)
+      .filter((c) => !dismissed.has(c.id) && !offered.some((o) => o.id === c.id));
+    return [...offered, ...stuck];
+  }, [ready, data, dismissed, failed]);
 
   useEffect(() => {
     if (!calls.length) return;
@@ -83,17 +88,22 @@ export default function IncomingCallPopup() {
 
   if (!calls.length) return null;
 
+  const clearFailed = (id: string) => setFailed(({ [id]: _old, ...rest }) => rest);
+
   const accept = async (call: LiveSession) => {
-    setErrors(({ [call.id]: _old, ...rest }) => rest);
+    clearFailed(call.id);
     try {
       const join = await joinCall(call.id).unwrap();
       navigate(`/live/${call.id}`, { state: { join } });
     } catch (err) {
-      setErrors((current) => ({ ...current, [call.id]: getApiErrorMessage(err) }));
+      setFailed((current) => ({ ...current, [call.id]: { call, message: getApiErrorMessage(err) } }));
     }
   };
 
-  const dismiss = (id: string) => setDismissed((current) => new Set(current).add(id));
+  const dismiss = (id: string) => {
+    clearFailed(id);
+    setDismissed((current) => new Set(current).add(id));
+  };
 
   return (
     <section className="mm-call-stack" aria-label="Incoming calls" aria-live="polite">
@@ -128,7 +138,14 @@ export default function IncomingCallPopup() {
           </div>
 
           {call.humanRequestReason && <p className="mm-call-reason">“{call.humanRequestReason}”</p>}
-          {errors[call.id] && <p className="mm-call-error">{errors[call.id]}</p>}
+          {failed[call.id] && (
+            <p className="mm-call-error">
+              {failed[call.id].message}{" "}
+              <button type="button" className="mm-call-open" onClick={() => navigate(`/live/${call.id}`)}>
+                Open call
+              </button>
+            </p>
+          )}
 
           <div className="mm-call-actions">
             <button type="button" className="mm-call-dismiss" onClick={() => dismiss(call.id)}>
@@ -145,7 +162,7 @@ export default function IncomingCallPopup() {
               ) : (
                 <VideocamOutlined fontSize="small" />
               )}
-              Accept call
+              {failed[call.id] ? "Try again" : "Accept call"}
             </button>
           </div>
         </article>
