@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CircularProgress } from "@mui/material";
 import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
@@ -12,7 +12,6 @@ import {
 import type { LiveSession } from "../../store/api/liveApi";
 import { ESCALATIONS_PATH } from "../../config/navigation";
 import { getApiErrorMessage } from "../../utils/apiError";
-import { chimeOnceFor } from "../../utils/chime";
 import { formatElapsed } from "../../utils/date";
 import { useLiveEvents } from "./useLiveEvents";
 
@@ -65,14 +64,54 @@ export default function IncomingCallPopup() {
   // the error, "Try again" and "Open call", so the specialist always has a way in.
   const [failed, setFailed] = useState<Record<string, { call: LiveSession; message: string }>>({});
   const [now, setNow] = useState(() => Date.now());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const notified = useRef(new Set<string>());
+
+  const offered = useMemo(
+    () => ready && !data?.inCall ? (data?.sessions ?? []).filter((s) => !dismissed.has(s.id)) : [],
+    [ready, data, dismissed],
+  );
 
   const calls = useMemo(() => {
-    const offered = ready && !data?.inCall ? (data?.sessions ?? []).filter((s) => !dismissed.has(s.id)) : [];
     const stuck = Object.values(failed)
       .map((f) => f.call)
       .filter((c) => !dismissed.has(c.id) && !offered.some((o) => o.id === c.id));
     return [...offered, ...stuck];
-  }, [ready, data, dismissed, failed]);
+  }, [offered, dismissed, failed]);
+
+  const shouldRing = !joining && offered.some((call) => !failed[call.id]);
+
+  useEffect(() => {
+    const audio = new Audio(`${import.meta.env.BASE_URL}rolex.mp3`);
+    audio.loop = true;
+    audioRef.current = audio;
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      audioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!shouldRing) {
+      audio.pause();
+      audio.currentTime = 0;
+      return;
+    }
+    const play = () => { void audio.play().catch(() => {}); };
+    play();
+    // Browsers may require a user gesture before allowing audio playback.
+    window.addEventListener("pointerdown", play);
+    window.addEventListener("keydown", play);
+    return () => {
+      window.removeEventListener("pointerdown", play);
+      window.removeEventListener("keydown", play);
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, [shouldRing]);
 
   useEffect(() => {
     if (!calls.length) return;
@@ -82,7 +121,10 @@ export default function IncomingCallPopup() {
 
   useEffect(() => {
     for (const call of calls) {
-      if (chimeOnceFor(call.id)) desktopAlert(call);
+      if (!notified.current.has(call.id)) {
+        notified.current.add(call.id);
+        desktopAlert(call);
+      }
     }
   }, [calls]);
 
@@ -91,6 +133,8 @@ export default function IncomingCallPopup() {
   const clearFailed = (id: string) => setFailed(({ [id]: _old, ...rest }) => rest);
 
   const accept = async (call: LiveSession) => {
+    audioRef.current?.pause();
+    if (audioRef.current) audioRef.current.currentTime = 0;
     clearFailed(call.id);
     try {
       const join = await joinCall(call.id).unwrap();

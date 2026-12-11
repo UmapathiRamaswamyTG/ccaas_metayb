@@ -33,6 +33,7 @@ function SpecialistControls({
   onDismissDeviceWarning,
   onCustomerLeft,
   onEnding,
+  onEndFailed,
 }: {
   sessionId: string;
   visitorName: string;
@@ -40,6 +41,7 @@ function SpecialistControls({
   onDismissDeviceWarning: () => void;
   onCustomerLeft: () => void;
   onEnding: () => void;
+  onEndFailed: () => void;
 }) {
   const navigate = useNavigate();
   const { localParticipant } = useLocalParticipant();
@@ -87,6 +89,7 @@ function SpecialistControls({
       await endCall(sessionId).unwrap();
       navigate(ESCALATIONS_PATH);
     } catch (err) {
+      onEndFailed();
       setError(getApiErrorMessage(err));
     }
   };
@@ -303,6 +306,9 @@ export default function SpecialistCall() {
           onDismissDeviceWarning={() => setDeviceWarning("")}
           onEnding={() => {
             endingRef.current = true;
+          }}
+          onEndFailed={() => {
+            endingRef.current = false;
           }}
           onCustomerLeft={() => {
             customerLeftRef.current = true;
