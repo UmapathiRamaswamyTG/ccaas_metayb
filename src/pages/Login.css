@@ -150,6 +150,7 @@
 .ml-orbit-one {
   width: 190px;
   height: 190px;
+  animation: ml-orbit-pulse 5s ease-in-out infinite;
 }
 
 .ml-orbit-two {
@@ -162,7 +163,8 @@
 .ml-orbit-three {
   width: 305px;
   height: 305px;
-  border-color: #c8f58d0e;
+  border-color: #c8f58d14;
+  animation: ml-spin-reverse 52s linear infinite;
 }
 
 .ml-orbit-moving {
@@ -266,6 +268,7 @@
 
 .ml-feature {
   position: absolute;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -276,6 +279,39 @@
   backdrop-filter: blur(14px);
   box-shadow: 0 10px 30px #0003;
   animation: ml-float 5s ease-in-out infinite;
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+}
+
+.ml-feature::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--lime), transparent);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s ease;
+}
+
+.ml-feature-active {
+  border-color: #c8f58d80;
+  background: #203627f2;
+  box-shadow:
+    0 14px 36px #0005,
+    0 0 24px #c8f58d22;
+}
+
+.ml-feature-active::after {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .ml-feature-icon {
@@ -287,6 +323,16 @@
   background: #c8f58d12;
   color: var(--lime);
   font-size: 20px;
+  transition:
+    background-color 0.35s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.ml-feature-active .ml-feature-icon {
+  background: #c8f58d28;
+  transform: scale(1.08);
+  box-shadow: 0 0 16px #c8f58d35;
 }
 
 .ml-feature strong {
@@ -325,6 +371,11 @@
   animation-delay: 1.8s;
 }
 
+.ml-brand-slide {
+  min-height: 245px;
+  animation: ml-slide-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .ml-eyebrow {
   display: flex;
   align-items: center;
@@ -344,23 +395,33 @@
   box-shadow: 0 0 10px #c8f58d80;
 }
 
+.ml-eyebrow span {
+  animation: ml-pulse-dot 2.4s ease-in-out infinite;
+}
+
 .ml-brand-content h1 {
   margin: 18px 0;
-  font-size: clamp(40px, 4.5vw, 72px);
+  font-size: clamp(38px, 4.2vw, 66px);
   font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -3px;
+  line-height: 1.06;
+  letter-spacing: -2.6px;
 }
 
 .ml-brand-content h1 span {
-  color: var(--lime);
+  display: inline-block;
+  background: linear-gradient(110deg, #c8f58d 20%, #efffd4 50%, #c8f58d 80%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ml-shimmer 5.5s ease-in-out infinite;
 }
 
 .ml-brand-content p {
   color: var(--muted);
   font-size: 15px;
-  line-height: 1.8;
-  max-width: 440px;
+  line-height: 1.75;
+  max-width: 460px;
 }
 
 .ml-capabilities {
@@ -376,12 +437,28 @@
   border-radius: 30px;
   color: #b9cbb7;
   font-size: 11px;
+  animation: ml-enter 0.65s ease both;
+  transition:
+    border-color 0.35s ease,
+    background-color 0.35s ease,
+    color 0.35s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.ml-capabilities span.ml-capability-active {
+  border-color: #c8f58d80;
+  background: #c8f58d18;
+  color: var(--lime);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px #c8f58d1a;
 }
 
 .ml-login-section {
   width: 100%;
   max-width: 460px;
   justify-self: center;
+  margin-bottom: 32px;
   animation: ml-enter 0.8s 0.15s ease both;
 }
 
@@ -507,6 +584,46 @@
   }
 }
 
+@keyframes ml-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes ml-orbit-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes ml-pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 #c8f58d70;
+  }
+
+  50% {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 7px #c8f58d00;
+  }
+}
+
+@keyframes ml-shimmer {
+  0%, 100% {
+    background-position: 0% center;
+  }
+
+  50% {
+    background-position: 100% center;
+  }
+}
+
 @keyframes ml-float {
   0%, 100% {
     transform: translateY(0);
@@ -548,6 +665,18 @@
   from {
     opacity: 0;
     transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ml-slide-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 
   to {

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -63,6 +63,63 @@ const fieldStyles = {
   },
 };
 
+const STAGE_FEATURES = [
+  {
+    key: "one",
+    icon: "◉",
+    title: "Product vision",
+    subtitle: "Live walkthroughs",
+    capabilityIndex: 0,
+    eyebrow: "LIVE WEBSITE WALKTHROUGHS",
+    headlineTop: "See every feature",
+    headlineAccent: "live on screen.",
+    description:
+      "MetaMate opens your real product website during the call, navigates pages, and highlights key flows in real time.",
+  },
+  {
+    key: "two",
+    icon: "≋",
+    title: "Voice intelligence",
+    subtitle: "Natural conversations",
+    capabilityIndex: 2,
+    eyebrow: "NATURAL VOICE & CHAT AI",
+    headlineTop: "Conversations that",
+    headlineAccent: "answer instantly.",
+    description:
+      "Visitors speak or type freely while MetaMate pulls grounded answers directly from your crawled knowledge base.",
+  },
+  {
+    key: "three",
+    icon: "◎",
+    title: "Human collaboration",
+    subtitle: "Expert handover",
+    capabilityIndex: 1,
+    eyebrow: "SEAMLESS HUMAN HANDOVER",
+    headlineTop: "Right specialist,",
+    headlineAccent: "right on time.",
+    description:
+      "When prospects need custom pricing or deep support, MetaMate routes the live video call straight to your ready team.",
+  },
+  {
+    key: "four",
+    icon: "▥",
+    title: "Demo intelligence",
+    subtitle: "Actionable insights",
+    capabilityIndex: 0,
+    eyebrow: "ALWAYS-ON DEMO INSIGHTS",
+    headlineTop: "Turn every visit",
+    headlineAccent: "into pipeline.",
+    description:
+      "Capture qualified demo bookings, session history, and visitor intent around the clock without adding team overhead.",
+  },
+] as const;
+
+const CAPABILITIES = [
+  "Live demos",
+  "Human handover",
+  "24/7 availability",
+] as const;
+
 export default function Login() {
   const navigate = useNavigate();
 
@@ -75,6 +132,25 @@ export default function Login() {
     useState(false);
 
   const [error, setError] = useState("");
+  const [activeFeature, setActiveFeature] = useState(0);
+  const [cyclePaused, setCyclePaused] = useState(false);
+  const currentFeature = STAGE_FEATURES[activeFeature];
+
+  useEffect(() => {
+    if (cyclePaused) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setActiveFeature((prev) => (prev + 1) % STAGE_FEATURES.length);
+    }, 3200);
+
+    return () => window.clearInterval(timer);
+  }, [cyclePaused]);
 
   const handleLogin = async (
     event: FormEvent<HTMLFormElement>
@@ -150,7 +226,11 @@ export default function Login() {
       </header>
 
       <main className="ml-main">
-        <section className="ml-experience">
+        <section
+          className="ml-experience"
+          onMouseEnter={() => setCyclePaused(true)}
+          onMouseLeave={() => setCyclePaused(false)}
+        >
           <div
             className="ml-stage"
             aria-hidden="true"
@@ -188,73 +268,56 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="ml-feature ml-feature-one">
-              <div className="ml-feature-icon">
-                ◉
-              </div>
+            {STAGE_FEATURES.map((feature, index) => (
+              <div
+                key={feature.key}
+                className={`ml-feature ml-feature-${feature.key}${
+                  activeFeature === index ? " ml-feature-active" : ""
+                }`}
+                onMouseEnter={() => setActiveFeature(index)}
+              >
+                <div className="ml-feature-icon">
+                  {feature.icon}
+                </div>
 
-              <div>
-                <strong>Product vision</strong>
-                <small>Live walkthroughs</small>
+                <div>
+                  <strong>{feature.title}</strong>
+                  <small>{feature.subtitle}</small>
+                </div>
               </div>
-            </div>
-
-            <div className="ml-feature ml-feature-two">
-              <div className="ml-feature-icon">
-                ≋
-              </div>
-
-              <div>
-                <strong>Voice intelligence</strong>
-                <small>Natural conversations</small>
-              </div>
-            </div>
-
-            <div className="ml-feature ml-feature-three">
-              <div className="ml-feature-icon">
-                ◎
-              </div>
-
-              <div>
-                <strong>Human collaboration</strong>
-                <small>Expert handover</small>
-              </div>
-            </div>
-
-            <div className="ml-feature ml-feature-four">
-              <div className="ml-feature-icon">
-                ▥
-              </div>
-
-              <div>
-                <strong>Demo intelligence</strong>
-                <small>Actionable insights</small>
-              </div>
-            </div>
+            ))}
           </div>
 
           <div className="ml-brand-content">
-            <div className="ml-eyebrow">
-              <span />
-              REIMAGINING PRODUCT DEMONSTRATIONS
+            <div key={currentFeature.key} className="ml-brand-slide">
+              <div className="ml-eyebrow">
+                <span />
+                {currentFeature.eyebrow}
+              </div>
+
+              <h1>
+                {currentFeature.headlineTop}
+                <br />
+                <span>{currentFeature.headlineAccent}</span>
+              </h1>
+
+              <p>{currentFeature.description}</p>
             </div>
 
-            <h1>
-              Your demo's
-              <br />
-              <span>best teammate.</span>
-            </h1>
-
-            <p>
-              An intelligent AI agent that
-              demonstrates, converses and
-              collaborates with your team.
-            </p>
-
             <div className="ml-capabilities">
-              <span>Live demos</span>
-              <span>Human handover</span>
-              <span>24/7 availability</span>
+              {CAPABILITIES.map((label, index) => {
+                const isSynced =
+                  STAGE_FEATURES[activeFeature].capabilityIndex === index;
+                return (
+                  <span
+                    key={label}
+                    className={isSynced ? "ml-capability-active" : undefined}
+                    style={{ animationDelay: `${0.25 + index * 0.1}s` }}
+                  >
+                    {label}
+                  </span>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -279,7 +342,7 @@ export default function Login() {
               component="form"
               onSubmit={handleLogin}
             >
-              <Stack spacing={2.5}>
+              <Stack spacing={1}>
                 {error && (
                   <Alert
                     severity="error"
@@ -476,7 +539,7 @@ export default function Login() {
 
             <div className="ml-divider" />
 
-            <div className="ml-card-footer">
+            {/* <div className="ml-card-footer">
               <div className="ml-footer-icon">
                 ✦
               </div>
@@ -490,13 +553,13 @@ export default function Login() {
                   Built with innovation at Metayb.
                 </small>
               </div>
-            </div>
+            </div> */}
           </div>
 
-          <div className="ml-event">
+          {/* <div className="ml-event">
             <span>METATHON 1.0</span>
             <span>DECEMBER 2026</span>
-          </div>
+          </div> */}
         </section>
       </main>
 
