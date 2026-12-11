@@ -14,6 +14,9 @@ import { getApiErrorMessage } from "../../utils/apiError";
 
 type HumanState = "none" | "requested" | "joining";
 
+// After MetaMate leaves, how long before telling the visitor the specialist is slow to connect.
+const SLOW_CONNECT_MS = 30_000;
+
 const STARTERS = [
   "Give me a quick overview",
   "Show me the website",
@@ -73,6 +76,15 @@ export default function VisitorCall({
   useEffect(() => {
     if (handedOver) onHandover?.();
   }, [handedOver, onHandover]);
+
+  // MetaMate has left but the specialist's video hasn't connected yet.
+  const awaitingSpecialist = aiLeft && !specialist && !metSpecialist;
+  const [slowConnect, setSlowConnect] = useState(false);
+  useEffect(() => {
+    if (!awaitingSpecialist) return;
+    const timer = window.setTimeout(() => setSlowConnect(true), SLOW_CONNECT_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaitingSpecialist]);
 
   const handleRequestHuman = async () => {
     setError("");
@@ -137,7 +149,13 @@ export default function VisitorCall({
       localIdentity={localParticipant.identity}
       subtitle={`Your AI guide to ${productName}`}
       suggestions={STARTERS}
-      waitingText={specialistLeft ? `${specialistName} left the call` : "Connecting you to your specialist…"}
+      waitingText={
+        specialistLeft
+          ? `${specialistName} left the call`
+          : slowConnect
+            ? `${specialistName} is taking a little longer to connect. Please stay on the line, or leave and book a follow-up.`
+            : `${humanName || "Your specialist"} is joining the call…`
+      }
       banner={
         <>
           {banner}

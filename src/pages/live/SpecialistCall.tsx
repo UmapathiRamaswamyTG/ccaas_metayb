@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, CircularProgress, Tooltip } from "@mui/material";
 import { LiveKitRoom, useLocalParticipant, useParticipants } from "@livekit/components-react";
-import { ParticipantKind } from "livekit-client";
+import { ConnectionError, ParticipantKind } from "livekit-client";
 import CallEndOutlined from "@mui/icons-material/CallEndOutlined";
 
 import CallHeader from "../../components/live/CallHeader";
@@ -23,15 +23,23 @@ import "../../components/layout/DashboardLayout.css";
 import "../../components/live/LiveCall.css";
 
 const HEARTBEAT_MS = 20_000;
+const DEVICE_WARNING =
+  "Your camera or microphone couldn't start. Allow access in the browser's address bar, then turn it on with the buttons below.";
 
 function SpecialistControls({
   sessionId,
   visitorName,
+  deviceWarning,
+  onDismissDeviceWarning,
   onCustomerLeft,
+  onEnding,
 }: {
   sessionId: string;
   visitorName: string;
+  deviceWarning: string;
+  onDismissDeviceWarning: () => void;
   onCustomerLeft: () => void;
+  onEnding: () => void;
 }) {
   const navigate = useNavigate();
   const { localParticipant } = useLocalParticipant();
@@ -74,6 +82,7 @@ function SpecialistControls({
 
   const handleEnd = async () => {
     setError("");
+    onEnding();
     try {
       await endCall(sessionId).unwrap();
       navigate(ESCALATIONS_PATH);
@@ -93,6 +102,10 @@ function SpecialistControls({
         error ? (
           <Alert severity="error" onClose={() => setError("")} className="lc-alert">
             {error}
+          </Alert>
+        ) : deviceWarning ? (
+          <Alert severity="warning" onClose={onDismissDeviceWarning} className="lc-alert">
+            {deviceWarning}
           </Alert>
         ) : handingOver ? (
           <div className="lc-banner">
@@ -139,6 +152,57 @@ export default function SpecialistCall() {
   const [customerLeft, setCustomerLeft] = useState(false);
   // Read by onDisconnected, which can fire before the state update renders.
   const customerLeftRef = useRef(false);
+  const endingRef = useRef(false);
+  const connectedRef = useRef(false);
+  const [connectError, setConnectError] = useState("");
+  const [callEnded, setCallEnded] = useState(false);
+  const [deviceWarning, setDeviceWarning] = useState("");
+  // Bumped on "Try again" so <LiveKitRoom> reconnects from scratch.
+  const [attempt, setAttempt] = useState(0);
+
+  const retry = async () => {
+    setConnectError("");
+    connectedRef.current = false;
+    try {
+      setJoin(await joinCall(sessionId).unwrap()); // a fresh token
+      setAttempt((n) => n + 1);
+    } catch (err) {
+      setConnectError(getApiErrorMessage(err));
+    }
+  };
+
+  if (connectError && join) {
+    return (
+      <CallNotice
+        title="Couldn't connect to the call"
+        actions={
+          <>
+            <Button variant="contained" className="lc-cta" disabled={isLoading} onClick={retry}>
+              Try again
+            </Button>
+            <Button onClick={() => navigate(ESCALATIONS_PATH, { replace: true })}>Back to escalations</Button>
+          </>
+        }
+      >
+        <p>{connectError}</p>
+      </CallNotice>
+    );
+  }
+
+  if (callEnded && join) {
+    return (
+      <CallNotice
+        title="The call has ended"
+        actions={
+          <Button variant="contained" className="lc-cta" onClick={() => navigate(ESCALATIONS_PATH, { replace: true })}>
+            Back to escalations
+          </Button>
+        }
+      >
+        <p>Your call with {join.session.visitorName} is over.</p>
+      </CallNotice>
+    );
+  }
 
   if (customerLeft && join) {
     return (
@@ -195,19 +259,42 @@ export default function SpecialistCall() {
       />
 
       <LiveKitRoom
+        key={attempt}
         serverUrl={join.livekitUrl}
         token={join.participantToken}
         connect
         audio
         video
         className="lc-room"
+        onConnected={() => {
+          connectedRef.current = true;
+        }}
+        onError={(err) => {
+          // A blocked or missing camera/mic must not stop the call: say so and carry on.
+          const deviceProblem = /device|permission|notallowed|notfound|notreadable/i.test(`${err.name} ${err.message}`);
+          if (err instanceof ConnectionError || (!connectedRef.current && !deviceProblem)) {
+            setConnectError(`We couldn't reach the call server (${err.message}). Check your connection and try again.`);
+          } else {
+            setDeviceWarning(DEVICE_WARNING);
+          }
+        }}
+        onMediaDeviceFailure={() =>
+          setDeviceWarning(DEVICE_WARNING)
+        }
         onDisconnected={() => {
-          if (!customerLeftRef.current) navigate(ESCALATIONS_PATH, { replace: true });
+          if (customerLeftRef.current || endingRef.current) return;
+          if (connectedRef.current) setCallEnded(true);
+          else setConnectError("The connection to the call was lost before it started.");
         }}
       >
         <SpecialistControls
           sessionId={sessionId}
           visitorName={join.session.visitorName}
+          deviceWarning={deviceWarning}
+          onDismissDeviceWarning={() => setDeviceWarning("")}
+          onEnding={() => {
+            endingRef.current = true;
+          }}
           onCustomerLeft={() => {
             customerLeftRef.current = true;
             setCustomerLeft(true);
