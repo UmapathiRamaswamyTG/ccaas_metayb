@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CircularProgress } from "@mui/material";
+import VideocamOutlined from "@mui/icons-material/VideocamOutlined";
+import CloseOutlined from "@mui/icons-material/CloseOutlined";
+
+import { useAppSelector } from "../../store/hooks";
+import {
+  useGetIncomingCallsQuery,
+  useJoinLiveSessionMutation,
+} from "../../store/api/liveApi";
+import type { LiveSession } from "../../store/api/liveApi";
+import { ESCALATIONS_PATH } from "../../config/navigation";
+import { getApiErrorMessage } from "../../utils/apiError";
+import { chimeOnceFor } from "../../utils/chime";
+import { formatElapsed } from "../../utils/date";
+
+import "./IncomingCallPopup.css";
+
+const READY_POLL_MS = 3000;
+const IDLE_POLL_MS = 15000;
+const MAX_CARDS = 3;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase() || "?";
+
+function desktopAlert(call: LiveSession) {
+  if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
+  new Notification("Incoming video call", {
+    body: `${call.visitorName} · ${call.productName}${call.humanRequestReason ? ` — ${call.humanRequestReason}` : ""}`,
+    tag: call.id,
+  });
+}
+
+/**
+ * Right-side "incoming call" cards shown anywhere in the workspace while the team
+ * member is Ready, for live demo calls routed to their department.
+ */
+export default function IncomingCallPopup() {
+  const navigate = useNavigate();
+  const status = useAppSelector((state) => state.auth.user?.agentStatus ?? "offline");
+  const ready = status === "ready";
+
+  // Keeps polling while not ready too (slower), so other tabs' changes show up.
+  const { data } = useGetIncomingCallsQuery(undefined, {
+    pollingInterval: ready ? READY_POLL_MS : IDLE_POLL_MS,
+    skipPollingIfUnfocused: false,
+    refetchOnMountOrArgChange: true,
+  });
+  const [joinCall, { isLoading: joining, originalArgs: joiningId }] = useJoinLiveSessionMutation();
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [now, setNow] = useState(() => Date.now());
+
+  const calls = useMemo(
+    () => (ready && !data?.inCall ? (data?.sessions ?? []).filter((s) => !dismissed.has(s.id)) : []),
+    [ready, data, dismissed],
+  );
+
+  useEffect(() => {
+    if (!calls.length) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [calls.length]);
+
+  useEffect(() => {
+    for (const call of calls) {
+      if (chimeOnceFor(call.id)) desktopAlert(call);
+    }
+  }, [calls]);
+
+  if (!calls.length) return null;
+
+  const accept = async (call: LiveSession) => {
+    setErrors(({ [call.id]: _old, ...rest }) => rest);
+    try {
+      const join = await joinCall(call.id).unwrap();
+      navigate(`/live/${call.id}`, { state: { join } });
+    } catch (err) {
+      setErrors((current) => ({ ...current, [call.id]: getApiErrorMessage(err) }));
+    }
+  };
+
+  const dismiss = (id: string) => setDismissed((current) => new Set(current).add(id));
+
+  return (
+    <section className="mm-call-stack" aria-label="Incoming calls" aria-live="polite">
+      {calls.slice(0, MAX_CARDS).map((call) => (
+        <article key={call.id} className="mm-call-popup" role="alert">
+          <header className="mm-call-top">
+            <span className="mm-call-live">
+              <i /> Incoming video call
+            </span>
+            {call.departmentName && <span className="mm-call-dept">{call.departmentName}</span>}
+            <button
+              type="button"
+              className="mm-call-close"
+              aria-label={`Dismiss call from ${call.visitorName}`}
+              onClick={() => dismiss(call.id)}
+            >
+              <CloseOutlined fontSize="small" />
+            </button>
+          </header>
+
+          <div className="mm-call-person">
+            <div className="mm-call-avatar" aria-hidden="true">
+              {initials(call.visitorName)}
+            </div>
+            <div>
+              <strong>{call.visitorName}</strong>
+              <small>{call.productName} demo</small>
+            </div>
+            <span className="mm-call-timer" title="Waiting">
+              {formatElapsed(call.humanRequestedAt, now)}
+            </span>
+          </div>
+
+          {call.humanRequestReason && <p className="mm-call-reason">“{call.humanRequestReason}”</p>}
+          {errors[call.id] && <p className="mm-call-error">{errors[call.id]}</p>}
+
+          <div className="mm-call-actions">
+            <button type="button" className="mm-call-dismiss" onClick={() => dismiss(call.id)}>
+              Dismiss
+            </button>
+            <button
+              type="button"
+              className="mm-call-accept"
+              disabled={joining}
+              onClick={() => accept(call)}
+            >
+              {joining && joiningId === call.id ? (
+                <CircularProgress size={16} sx={{ color: "inherit" }} />
+              ) : (
+                <VideocamOutlined fontSize="small" />
+              )}
+              Accept call
+            </button>
+          </div>
+        </article>
+      ))}
+
+      {calls.length > MAX_CARDS && (
+        <Link className="mm-call-more" to={ESCALATIONS_PATH}>
+          +{calls.length - MAX_CARDS} more waiting · View all
+        </Link>
+      )}
+    </section>
+  );
+}
