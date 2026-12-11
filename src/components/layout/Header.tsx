@@ -13,6 +13,7 @@ import { clearAuth } from "../../store/slices/authSlice";
 import { baseApi } from "../../store/api/baseApi";
 import { useLogoutMutation } from "../../store/api/authApi";
 import { getUserRole } from "../../config/roles";
+import AvailabilityPill from "./AvailabilityPill";
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -84,6 +85,8 @@ export default function Header({
           <i />
           {role}
         </div>
+
+        <AvailabilityPill />
 
         <Avatar
           sx={{

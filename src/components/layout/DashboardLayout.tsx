@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import IncomingCallPopup from "../live/IncomingCallPopup";
 
 import "./DashboardLayout.css";
 
@@ -41,6 +42,8 @@ export default function DashboardLayout() {
           </footer>
         </main>
       </div>
+
+      <IncomingCallPopup />
     </div>
   );
 }
