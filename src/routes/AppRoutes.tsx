@@ -1,7 +1,10 @@
+import { lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 import { Routes, Route, Navigate, Link } from "react-router-dom";
 
 import { useAppSelector } from "../store/hooks";
 import { getUserRole } from "../config/roles";
+import { ESCALATIONS_PATH, KNOWLEDGE_BASE_PATH } from "../config/navigation";
 
 import ProtectedRoute from "./ProtectedRoute";
 import RoleGuard from "./RoleGuard";
@@ -13,8 +16,27 @@ import AdminDashboard from "../pages/admin/AdminDashboard";
 import AgentDashboard from "../pages/agent/AgentDashboard";
 import JoinDemo from "../pages/guest/JoinDemo";
 import LiveDemoRoom from "../pages/guest/LiveDemoRoom";
+import VideoBot from "../pages/guest/VideoBot";
+
+// Call pages pull in LiveKit (large); load them only when a call is opened,
+// so the embedded chat widget stays light.
+const LiveDemoCall = lazy(() => import("../pages/guest/LiveDemoCall"));
+const SpecialistCall = lazy(() => import("../pages/live/SpecialistCall"));
+
+const CallLoading = ({ children }: { children: ReactNode }) => (
+  <Suspense
+    fallback={
+      <div className="md-guest">
+        <div className="md-panel">Connecting…</div>
+      </div>
+    }
+  >
+    {children}
+  </Suspense>
+);
+import SitePreview from "../pages/preview/SitePreview";
+import ChatWidget from "../pages/guest/ChatWidget";
 import KnowledgeBase from "../pages/admin/KnowledgeBase";
-import ProductConfiguration from "../pages/admin/ProductConfiguration";
 import ManageProducts from "../pages/admin/ManageProducts";
 import ManageAgents from "../pages/admin/ManageAgents";
 import Escalations from "../pages/agent/Escalations";
@@ -52,6 +74,19 @@ export default function AppRoutes() {
 
       <Route path="/meeting/:meetingId" element={<LiveDemoRoom />} />
 
+      {/* Public AI video demo; ?id= is an encrypted product id */}
+      <Route path="/videobot" element={<VideoBot />} />
+
+      {/* The visitor's live AI video call (session kept in sessionStorage) */}
+      <Route path="/videobot/call" element={
+          <CallLoading>
+            <LiveDemoCall />
+          </CallLoading>
+        } />
+
+      {/* Public chat panel loaded by /widget.js on customer websites */}
+      <Route path="/widget" element={<ChatWidget />} />
+
       <Route
         path="/access-denied"
         element={
@@ -69,7 +104,27 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardRedirect />} />
 
+        {/* Standalone preview window (no dashboard chrome), admin only */}
+        <Route element={<RoleGuard allowedRoles={["ADMIN"]} />}>
+          <Route
+            path="/preview/products/:productId"
+            element={<SitePreview />}
+          />
+
+          <Route
+            path="/preview/sources/:sourceId"
+            element={<SitePreview />}
+          />
+        </Route>
+
         <Route element={<RoleGuard allowedRoles={["ADMIN", "AGENT"]} />}>
+          {/* Specialist joins a live demo full screen (no dashboard chrome) */}
+          <Route path="/live/:sessionId" element={
+              <CallLoading>
+                <SpecialistCall />
+              </CallLoading>
+            } />
+
           <Route element={<DashboardLayout />}>
             {/* Admin routes */}
             <Route element={<RoleGuard allowedRoles={["ADMIN"]} />}>
@@ -79,10 +134,23 @@ export default function AppRoutes() {
 
               <Route
                 path="/admin/products/configure"
-                element={<ProductConfiguration />}
+                element={
+                  <Navigate
+                    to={`${KNOWLEDGE_BASE_PATH}?tab=products`}
+                    replace
+                  />
+                }
               />
 
-              <Route path="/admin/knowledge" element={<KnowledgeBase />} />
+              <Route
+                path={KNOWLEDGE_BASE_PATH}
+                element={<KnowledgeBase />}
+              />
+
+              <Route
+                path="/admin/knowledge"
+                element={<Navigate to={KNOWLEDGE_BASE_PATH} replace />}
+              />
 
               <Route path="/admin/agents" element={<ManageAgents />} />
             </Route>
@@ -91,12 +159,17 @@ export default function AppRoutes() {
             <Route element={<RoleGuard allowedRoles={["AGENT"]} />}>
               <Route path="/agent/dashboard" element={<AgentDashboard />} />
 
-              <Route path="/agent/escalations" element={<Escalations />} />
+              <Route
+                path="/agent/escalations"
+                element={<Navigate to={ESCALATIONS_PATH} replace />}
+              />
 
               <Route path="/products" element={<Products />} />
             </Route>
 
             {/* Shared routes */}
+            <Route path={ESCALATIONS_PATH} element={<Escalations />} />
+
             <Route path="/demos" element={<DemoSessions />} />
 
             <Route path="/history" element={<DemoHistory />} />

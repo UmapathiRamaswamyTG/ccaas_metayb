@@ -1,12 +1,79 @@
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+
+import ExpandMore from "@mui/icons-material/ExpandMore";
+import ExpandLess from "@mui/icons-material/ExpandLess";
 
 import { useAppSelector } from "../../store/hooks";
 import { getUserRole } from "../../config/roles";
-import { getNavigation } from "../../config/navigation";
+import {
+  getNavigation,
+  isNavGroup,
+} from "../../config/navigation";
+import type { NavGroupItem } from "../../config/navigation";
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
+}
+
+const navItemClass = ({ isActive }: { isActive: boolean }) =>
+  `md-nav-item ${isActive ? "md-nav-active" : ""}`;
+
+function NavGroup({
+  item,
+  onNavigate,
+}: {
+  item: NavGroupItem;
+  onNavigate: () => void;
+}) {
+  const { pathname } = useLocation();
+
+  const containsActive = item.children.some((child) =>
+    pathname.startsWith(child.path)
+  );
+
+  const [expanded, setExpanded] = useState(containsActive);
+
+  // Keep the group open while one of its pages is showing.
+  const isOpen = expanded || containsActive;
+
+  const Icon = item.icon;
+  const Chevron = isOpen ? ExpandLess : ExpandMore;
+
+  return (
+    <div className="md-nav-group">
+      <button
+        type="button"
+        className={`md-nav-item md-nav-group-toggle ${
+          containsActive ? "md-nav-group-active" : ""
+        }`}
+        aria-expanded={isOpen}
+        onClick={() => setExpanded(!isOpen)}
+      >
+        <Icon />
+        <span>{item.label}</span>
+        <Chevron className="md-nav-chevron" />
+      </button>
+
+      {isOpen && (
+        <div className="md-nav-children">
+          {item.children.map((child) => (
+            <NavLink
+              key={child.path}
+              to={child.path}
+              onClick={onNavigate}
+              className={(state) =>
+                `${navItemClass(state)} md-nav-subitem`
+              }
+            >
+              <span>{child.label}</span>
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Sidebar({
@@ -60,6 +127,16 @@ export default function Sidebar({
 
       <nav className="md-nav">
         {navigation.map((item) => {
+          if (isNavGroup(item)) {
+            return (
+              <NavGroup
+                key={item.label}
+                item={item}
+                onNavigate={onClose}
+              />
+            );
+          }
+
           const Icon = item.icon;
 
           return (
@@ -67,11 +144,7 @@ export default function Sidebar({
               key={item.path}
               to={item.path}
               onClick={onClose}
-              className={({ isActive }) =>
-                `md-nav-item ${
-                  isActive ? "md-nav-active" : ""
-                }`
-              }
+              className={navItemClass}
             >
               <Icon />
               <span>{item.label}</span>

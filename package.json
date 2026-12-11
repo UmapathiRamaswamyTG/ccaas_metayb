@@ -18,11 +18,12 @@
     "@mui/material": "^9.6.0",
     "@reduxjs/toolkit": "^2.16.0",
     "livekit-client": "^2.26.3",
-    "livekit-server-sdk": "^2.20.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "react-redux": "^9.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
