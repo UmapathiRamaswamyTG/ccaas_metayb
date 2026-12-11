@@ -154,6 +154,17 @@
   color: #ffb4a8;
 }
 
+.mm-call-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #c6f68d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .mm-call-actions {
   display: grid;
   grid-template-columns: 1fr 1.6fr;

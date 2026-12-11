@@ -171,6 +171,22 @@ export default function SpecialistCall() {
     }
   };
 
+  // Opened without join details (page reload, a link, "Open call"): join straight away.
+  // The same specialist may always rejoin their own call.
+  const joinNow = async () => {
+    try {
+      setJoin(await joinCall(sessionId).unwrap());
+    } catch {
+      // shown via `error`
+    }
+  };
+  const autoJoined = useRef(false);
+  useEffect(() => {
+    if (join || autoJoined.current) return;
+    autoJoined.current = true;
+    void joinNow();
+  });
+
   if (connectError && join) {
     return (
       <CallNotice
@@ -223,27 +239,20 @@ export default function SpecialistCall() {
     return (
       <div className="md-guest">
         <section className="md-panel vb-panel">
-          <h1>Join live demo</h1>
-          <p>
-            You'll join with your camera and microphone on. MetaMate will hand the customer over to
-            you and leave the call.
-          </p>
-          {error && <Alert severity="error">{getApiErrorMessage(error)}</Alert>}
+          <h1>{error ? "Couldn't join the call" : "Joining the call…"}</h1>
+          {error ? (
+            <Alert severity="error">{getApiErrorMessage(error)}</Alert>
+          ) : (
+            <p style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <CircularProgress size={18} /> Opening your camera and microphone…
+            </p>
+          )}
           <div style={{ display: "flex", gap: 12 }}>
-            <Button
-              variant="contained"
-              disabled={isLoading}
-              startIcon={isLoading ? <CircularProgress size={16} /> : undefined}
-              onClick={async () => {
-                try {
-                  setJoin(await joinCall(sessionId).unwrap());
-                } catch {
-                  // shown via `error`
-                }
-              }}
-            >
-              Join call
-            </Button>
+            {error && (
+              <Button variant="contained" disabled={isLoading} onClick={joinNow}>
+                Try again
+              </Button>
+            )}
             <Button onClick={() => navigate(ESCALATIONS_PATH)}>Back to escalations</Button>
           </div>
         </section>
