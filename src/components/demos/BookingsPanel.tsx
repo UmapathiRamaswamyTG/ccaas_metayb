@@ -24,11 +24,17 @@ const STATUSES: BookingStatus[] = [
   "cancelled",
 ];
 
-export default function BookingsPanel() {
+export default function BookingsPanel({ period }: { period?: "upcoming" | "past" } = {}) {
   const [error, setError] = useState("");
   const { data: bookings = [], isLoading, isError, error: loadError, refetch } =
     useGetBookingsQuery();
   const [updateStatus] = useUpdateBookingStatusMutation();
+  const visibleBookings = bookings.filter((booking) => {
+    if (!period) return true;
+    const past = booking.status === "completed" || booking.status === "cancelled" ||
+      new Date(booking.preferredAt).getTime() < Date.now();
+    return period === "past" ? past : !past;
+  });
 
   const handleStatus = async (id: string, status: BookingStatus) => {
     setError("");
@@ -43,7 +49,7 @@ export default function BookingsPanel() {
     <section className="md-panel">
       <div className="md-section-header">
         <div>
-          <h3>Scheduled demos</h3>
+          <h3>{period === "past" ? "Past bookings" : "Scheduled demos"}</h3>
           <p className="md-hint" style={{ marginTop: 4 }}>
             Visitors who chose "Schedule for later". Contact them to confirm.
           </p>
@@ -70,7 +76,7 @@ export default function BookingsPanel() {
         <Alert severity="error" sx={{ mt: 2 }}>
           {getApiErrorMessage(loadError)}
         </Alert>
-      ) : bookings.length === 0 ? (
+      ) : visibleBookings.length === 0 ? (
         <div className="md-empty">
           <h3>No scheduled demos yet</h3>
           <p>Bookings from the website chatbot will appear here.</p>
@@ -88,7 +94,7 @@ export default function BookingsPanel() {
               </tr>
             </thead>
             <tbody>
-              {bookings.map((booking) => (
+              {visibleBookings.map((booking) => (
                 <tr key={booking.id}>
                   <td>
                     <strong>{formatDateTime(booking.preferredAt)}</strong>
