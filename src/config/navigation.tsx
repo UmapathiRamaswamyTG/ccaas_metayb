@@ -3,11 +3,9 @@ import type { UserRole } from "./roles";
 
 import DashboardOutlined from "@mui/icons-material/DashboardOutlined";
 import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
-import VideoCallOutlined from "@mui/icons-material/VideoCallOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
 import HeadsetMicOutlined from "@mui/icons-material/HeadsetMicOutlined";
-import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import BarChartOutlined from "@mui/icons-material/BarChartOutlined";
 
 type NavIcon = ComponentType;
@@ -70,13 +68,7 @@ export function getNavigation(role: UserRole): NavItem[] {
       icon: Inventory2Outlined,
     },
     {
-      label: "Demo sessions",
-      path: "/demos",
-      icon: VideoCallOutlined,
-    },
-
-    {
-      label: "Escalations",
+      label: "Live Demo",
       path: ESCALATIONS_PATH,
       icon: HeadsetMicOutlined,
     },
@@ -101,11 +93,6 @@ export function getNavigation(role: UserRole): NavItem[] {
         ]
       : []),
 
-    {
-      label: "Demo history",
-      path: "/history",
-      icon: HistoryOutlined,
-    },
     {
       label: "Analytics",
       path: "/analytics",

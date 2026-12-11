@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
   Button,
   CircularProgress,
   IconButton,
   Tooltip,
+  Tabs,
+  Tab,
 } from "@mui/material";
 import RefreshOutlined from "@mui/icons-material/RefreshOutlined";
 import NotificationsActiveOutlined from "@mui/icons-material/NotificationsActiveOutlined";
@@ -19,6 +21,8 @@ import { getApiErrorMessage } from "../../utils/apiError";
 import { chimeOnceFor } from "../../utils/chime";
 import { formatElapsed as elapsed } from "../../utils/date";
 import { useAppSelector } from "../../store/hooks";
+import BookingsPanel from "../../components/demos/BookingsPanel";
+import { formatDateTime } from "../../utils/date";
 
 const QUEUE: LiveSessionStatus[] = [
   "human_requested",
@@ -49,6 +53,11 @@ function notify(session: LiveSession) {
 
 export default function Escalations() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const tab = requestedTab === "upcoming" || requestedTab === "past" ? requestedTab : "current";
+  const { data: endedSessions = [], isLoading: loadingPast, isError: pastError, error: pastLoadError } =
+    useGetLiveSessionsQuery(["ended"], { skip: tab !== "past" });
   const myEmail = useAppSelector((state) => state.auth.user?.email);
   const {
     data: sessions = [],
@@ -155,14 +164,39 @@ export default function Escalations() {
   return (
     <>
       <div className="md-heading">
-        <h1>Escalations</h1>
+        <h1>Live Demo</h1>
         <p>
-          Live AI demos where a visitor asked for a person. Join to take over
-          from MetaMate.
+          Manage live calls and scheduled demos in one place.
         </p>
       </div>
 
-      <section className="md-panel">
+      <Tabs value={tab} onChange={(_, value: string) => setSearchParams(value === "current" ? {} : { tab: value })} aria-label="Demo sessions" sx={{ mb: 2 }}>
+        <Tab value="current" label="Current" />
+        <Tab value="upcoming" label="Upcoming" />
+        <Tab value="past" label="Past" />
+      </Tabs>
+
+      {tab === "upcoming" && <BookingsPanel period="upcoming" />}
+      {tab === "past" && <>
+        <section className="md-panel">
+          <div className="md-section-header"><h3>Ended live calls</h3></div>
+          {loadingPast ? <div className="md-empty"><CircularProgress size={24} /></div> : pastError ?
+            <Alert severity="error" sx={{ mt: 2 }}>{getApiErrorMessage(pastLoadError)}</Alert> :
+            endedSessions.length === 0 ? <div className="md-empty"><h3>No ended calls yet</h3></div> :
+            <div className="md-table-wrap"><table className="md-table">
+              <thead><tr><th>Visitor</th><th>Product</th><th>Specialist</th><th>Started</th><th>Ended</th></tr></thead>
+              <tbody>{endedSessions.map((session) => <tr key={session.id}>
+                <td><strong>{session.visitorName}</strong>{session.visitorEmail && <div className="md-hint">{session.visitorEmail}</div>}</td>
+                <td>{session.productName}</td><td>{session.humanAgentEmail ?? "—"}</td>
+                <td>{session.startedAt ? formatDateTime(session.startedAt) : "—"}</td>
+                <td>{session.endedAt ? formatDateTime(session.endedAt) : "—"}</td>
+              </tr>)}</tbody>
+            </table></div>}
+        </section>
+        <BookingsPanel period="past" />
+      </>}
+
+      {tab === "current" && <section className="md-panel">
         <div className="md-section-header">
           <div>
             <h3>Live calls</h3>
@@ -238,7 +272,7 @@ export default function Escalations() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
     </>
   );
 }

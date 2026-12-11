@@ -148,7 +148,7 @@ export default function SpecialistCall() {
             >
               Join call
             </Button>
-            <Button onClick={() => navigate(ESCALATIONS_PATH)}>Back to escalations</Button>
+            <Button onClick={() => navigate(ESCALATIONS_PATH)}>Back to Live Demo</Button>
           </div>
         </section>
       </div>
