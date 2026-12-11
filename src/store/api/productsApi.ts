@@ -10,11 +10,26 @@ export interface ProductCrawl {
   updatedAt: string;
 }
 
+export interface ProductDemoAuth {
+  requiresAuth: boolean;
+  loginUrl: string | null;
+  email: string | null;
+  hasPassword: boolean;
+}
+
+export interface ProductDemoAuthInput {
+  requiresAuth: boolean;
+  loginUrl?: string | null;
+  email?: string | null;
+  password?: string | null;
+}
+
 export interface Product {
   id: string;
   name: string;
   description: string | null;
   websiteUrl: string;
+  demoAuth: ProductDemoAuth;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -29,6 +44,15 @@ export interface CreateProductRequest {
   websiteUrl: string;
   maxPages?: number;
   maxDepth?: number;
+  demoAuth?: ProductDemoAuthInput;
+}
+
+export interface UpdateProductRequest {
+  id: string;
+  name?: string;
+  description?: string | null;
+  websiteUrl?: string;
+  demoAuth?: ProductDemoAuthInput;
 }
 
 export const productsApi = baseApi.injectEndpoints({
@@ -58,6 +82,18 @@ export const productsApi = baseApi.injectEndpoints({
       invalidatesTags: ["Product", "KnowledgeSource"],
     }),
 
+    updateProduct: builder.mutation<
+      Product,
+      UpdateProductRequest
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/products/${encodeURIComponent(id)}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Product"],
+    }),
+
     recrawlProduct: builder.mutation<Product, string>({
       query: (id) => ({
         url: `/products/${id}/crawl`,
@@ -82,6 +118,7 @@ export const {
   useGetProductsQuery,
   useGetProductQuery,
   useCreateProductMutation,
+  useUpdateProductMutation,
   useRecrawlProductMutation,
   useDeleteProductMutation,
 } = productsApi;

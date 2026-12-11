@@ -703,6 +703,13 @@
   gap: 12px;
 }
 
+.md-auth-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #121c16;
+}
+
 .md-hint {
   color: var(--muted);
   font-size: 12px;
