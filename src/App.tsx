@@ -78,8 +78,15 @@ export default function App() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
+    // Embedded chatbot, public demo and preview windows open straight away.
+    const isStandalonePage = /^\/(widget|videobot|preview|live)(\/|$)/.test(
+      window.location.pathname,
+    );
+
     return (
-      !reducedMotion && sessionStorage.getItem("metamateSplashSeen") !== "true"
+      !reducedMotion &&
+      !isStandalonePage &&
+      sessionStorage.getItem("metamateSplashSeen") !== "true"
     );
   });
 

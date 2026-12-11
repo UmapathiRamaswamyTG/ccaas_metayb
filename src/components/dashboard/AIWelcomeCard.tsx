@@ -39,7 +39,7 @@ export default function AIWelcomeCard({
             <button
               className="md-secondary"
               onClick={() =>
-                navigate("/admin/products/configure")
+                navigate("/admin/configuration/knowledge?tab=products")
               }
             >
               + Add product
