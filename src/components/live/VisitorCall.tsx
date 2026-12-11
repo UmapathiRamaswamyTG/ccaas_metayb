@@ -9,7 +9,7 @@ import VideocamRounded from "@mui/icons-material/VideocamRounded";
 import LiveCallStage from "./LiveCallStage";
 import MediaControls from "./MediaControls";
 import { useMetaMateEvents } from "./useMetaMateEvents";
-import { useRequestHumanMutation } from "../../store/api/demoApi";
+import { useEndVisitorSessionMutation, useRequestHumanMutation } from "../../store/api/demoApi";
 import { getApiErrorMessage } from "../../utils/apiError";
 
 type HumanState = "none" | "requested" | "joining";
@@ -43,6 +43,7 @@ export default function VisitorCall({
   const { localParticipant, isCameraEnabled } = useLocalParticipant();
   const participants = useParticipants();
   const [requestHuman, { isLoading: isRequesting }] = useRequestHumanMutation();
+  const [endSession, { isLoading: isEnding }] = useEndVisitorSessionMutation();
 
   const [human, setHuman] = useState<HumanState>("none");
   const [humanName, setHumanName] = useState("");
@@ -68,6 +69,9 @@ export default function VisitorCall({
         break;
       case "ai_left":
         setAiLeft(true);
+        break;
+      case "call_ended":
+        void room.disconnect();
         break;
     }
   });
@@ -102,6 +106,16 @@ export default function VisitorCall({
       await localParticipant.setCameraEnabled(true);
     } catch {
       setError("Your camera could not be started. Check your browser permissions.");
+    }
+  };
+
+  const handleEnd = async () => {
+    setError("");
+    try {
+      await endSession(sessionToken).unwrap();
+      await room.disconnect();
+    } catch (err) {
+      setError(getApiErrorMessage(err));
     }
   };
 
@@ -197,7 +211,8 @@ export default function VisitorCall({
             <button
               type="button"
               className="lc-btn lc-btn-danger lc-btn-wide"
-              onClick={() => room.disconnect()}
+              onClick={handleEnd}
+              disabled={isEnding}
               aria-label="Leave the call"
             >
               <CallEndOutlined />

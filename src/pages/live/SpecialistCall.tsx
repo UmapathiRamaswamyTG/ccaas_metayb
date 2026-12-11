@@ -38,6 +38,7 @@ function SpecialistControls({
   onEnding,
   attempt,
   onRetry,
+  onEndFailed,
 }: {
   sessionId: string;
   visitorName: string;
@@ -48,6 +49,7 @@ function SpecialistControls({
   /** How many times the room has been reopened (0 = first try). */
   attempt: number;
   onRetry: () => void;
+  onEndFailed: () => void;
 }) {
   const navigate = useNavigate();
   const { localParticipant } = useLocalParticipant();
@@ -116,6 +118,7 @@ function SpecialistControls({
       await endCall(sessionId).unwrap();
       navigate(ESCALATIONS_PATH);
     } catch (err) {
+      onEndFailed();
       setError(getApiErrorMessage(err));
     }
   };
@@ -355,6 +358,9 @@ export default function SpecialistCall() {
           }}
           attempt={attempt}
           onRetry={retry}
+          onEndFailed={() => {
+            endingRef.current = false;
+          }}
           onCustomerLeft={() => {
             customerLeftRef.current = true;
             setCustomerLeft(true);

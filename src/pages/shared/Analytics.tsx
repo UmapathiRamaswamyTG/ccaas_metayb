@@ -1,20 +1,23 @@
 import { useState } from "react";
-import { Alert } from "@mui/material";
+import { Alert, IconButton, MenuItem, Select, Tooltip } from "@mui/material";
 import VideoCallOutlined from "@mui/icons-material/VideoCallOutlined";
 import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 import QuestionAnswerOutlined from "@mui/icons-material/QuestionAnswerOutlined";
 import TimerOutlined from "@mui/icons-material/TimerOutlined";
 import HelpOutlineRounded from "@mui/icons-material/HelpOutlineRounded";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 
 import StatCard from "../../components/dashboard/StatCard";
 import CallsChart from "../../components/charts/CallsChart";
 import BarList from "../../components/charts/BarList";
 import ChartSkeleton from "../../components/charts/ChartSkeleton";
+import CallDrilldownDialog from "../../components/analytics/CallDrilldownDialog";
 import {
   bucketCalls,
   countBy,
   formatDuration,
   formatPercent,
+  formatWhen,
   handedOver,
   rangeStart,
   summarizeCalls,
@@ -24,7 +27,8 @@ import {
 import type { CallRange } from "../../components/charts/callStats";
 import { useGetLiveSessionsQuery } from "../../store/api/liveApi";
 import type { LiveSessionStatus } from "../../store/api/liveApi";
-import { useGetAnalyticsSummaryQuery } from "../../store/api/analyticsApi";
+import { useGetAnalyticsCallsQuery, useGetAnalyticsSummaryQuery } from "../../store/api/analyticsApi";
+import type { CallAnalytics, QuestionChannel } from "../../store/api/analyticsApi";
 
 const SESSION_STATUSES: LiveSessionStatus[] = ["active", "human_requested", "human_joined", "ended"];
 const RANGES: { id: CallRange; label: string }[] = [
@@ -42,14 +46,38 @@ const CATEGORY_LABELS: Record<string, string> = {
   troubleshooting: "Troubleshooting",
 };
 
+const CHANNEL_LABELS: Record<string, string> = {
+  live_call: "Live call",
+  website_chat: "Website chat",
+  api: "API",
+};
+const CHANNEL_FILTERS: { value: QuestionChannel | "all"; label: string }[] = [
+  { value: "all", label: "All channels" },
+  { value: "live_call", label: "Live call" },
+  { value: "website_chat", label: "Website chat" },
+  { value: "api", label: "API" },
+];
+const CALL_STATUS: Record<string, { label: string; pill: string }> = {
+  active: { label: "With MetaMate", pill: "md-pill-ai" },
+  human_requested: { label: "Waiting", pill: "md-pill-warn" },
+  human_joined: { label: "With specialist", pill: "md-pill-human" },
+  ended: { label: "Ended", pill: "md-pill-ended" },
+};
+
 export default function Analytics() {
   const [range, setRange] = useState<CallRange>("24h");
+  const [channel, setChannel] = useState<QuestionChannel | "all">("all");
+  const [selectedCall, setSelectedCall] = useState<CallAnalytics | null>(null);
   const now = useNow();
   // Rounded to the minute so the analytics query isn't refetched every render.
   const from = new Date(Math.floor(rangeStart(range, now) / 60_000) * 60_000).toISOString();
 
   const { data: sessions, isLoading, isError } = useGetLiveSessionsQuery(SESSION_STATUSES, { pollingInterval: 20000 });
-  const { data: questions, isError: questionsError } = useGetAnalyticsSummaryQuery({ from }, { pollingInterval: 30000 });
+  const { data: questions, isError: questionsError } = useGetAnalyticsSummaryQuery(
+    channel === "all" ? { from } : { from, channel },
+    { pollingInterval: 30000 },
+  );
+  const { data: callRows, isLoading: callsLoading, isError: callsError } = useGetAnalyticsCallsQuery({ from }, { pollingInterval: 30000 });
 
   const since = rangeStart(range, now);
   const inRange = (sessions ?? []).filter((s) => s.startedAt && new Date(s.startedAt).getTime() >= since);
@@ -58,6 +86,11 @@ export default function Analytics() {
   const byDepartment = countBy(inRange.filter(handedOver), (s) => s.departmentName ?? "Any team");
   const topics = (questions?.byCategory ?? []).map((c) => ({
     label: CATEGORY_LABELS[c.category] ?? c.category.replaceAll("_", " "),
+    value: c.count,
+    note: c.unanswered ? `${c.unanswered} not answered` : "All answered",
+  }));
+  const channels = (questions?.byChannel ?? []).map((c) => ({
+    label: CHANNEL_LABELS[c.channel] ?? c.channel.replaceAll("_", " "),
     value: c.count,
     note: c.unanswered ? `${c.unanswered} not answered` : "All answered",
   }));
@@ -71,12 +104,27 @@ export default function Analytics() {
           <h1>Analytics</h1>
           <p>How your live demos are going, and what visitors ask MetaMate.</p>
         </div>
-        <div className="md-segmented" role="group" aria-label="Time range">
-          {RANGES.map((r) => (
-            <button key={r.id} type="button" className={range === r.id ? "md-seg-on" : ""} onClick={() => setRange(r.id)}>
-              {r.label}
-            </button>
-          ))}
+        <div className="md-filters">
+          <Select
+            size="small"
+            value={channel}
+            onChange={(e) => setChannel(e.target.value as QuestionChannel | "all")}
+            className="md-filter-select"
+            inputProps={{ "aria-label": "Question channel" }}
+          >
+            {CHANNEL_FILTERS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+          <div className="md-segmented" role="group" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button key={r.id} type="button" className={range === r.id ? "md-seg-on" : ""} onClick={() => setRange(r.id)}>
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -159,6 +207,10 @@ export default function Analytics() {
             </div>
           </div>
           {questions ? <BarList items={topics} emptyText="No questions in this period" /> : <ChartSkeleton rows />}
+          <div className="md-split-sub">
+            <h4>By channel</h4>
+            {questions ? <BarList items={channels} emptyText="No questions in this period" limit={3} /> : <ChartSkeleton rows />}
+          </div>
         </section>
 
         <section className="md-panel">
@@ -198,6 +250,67 @@ export default function Analytics() {
         </div>
         {sessions ? <BarList items={byProduct} emptyText="No demos in this period" limit={8} /> : <ChartSkeleton rows />}
       </section>
+
+      <section className="md-panel">
+        <div className="md-section-header">
+          <div>
+            <h3>Live call drill-down</h3>
+            <p>Every live call in this period, with its own question-and-answer transcript.</p>
+          </div>
+        </div>
+        {callsError && !callRows ? (
+          <div className="mc-barlist-empty">Could not load live calls. Please refresh to retry.</div>
+        ) : callsLoading ? (
+          <ChartSkeleton rows />
+        ) : !callRows?.length ? (
+          <div className="mc-barlist-empty">No live calls with recorded questions in this period.</div>
+        ) : (
+          <div className="md-table-wrap">
+            <table className="md-table md-drill-table">
+              <thead>
+                <tr>
+                  <th>Visitor</th>
+                  <th>Product</th>
+                  <th>Started</th>
+                  <th>Questions</th>
+                  <th>Needs review</th>
+                  <th>Status</th>
+                  <th className="md-th-actions">Transcript</th>
+                </tr>
+              </thead>
+              <tbody>
+                {callRows.map((call) => {
+                  const status = CALL_STATUS[call.status ?? "ended"] ?? CALL_STATUS.ended;
+                  return (
+                    <tr key={call.liveSessionId}>
+                      <td>
+                        <strong>{call.visitorName ?? "Visitor"}</strong>
+                        {call.visitorEmail && <small>{call.visitorEmail}</small>}
+                      </td>
+                      <td>{call.productName ?? "—"}</td>
+                      <td>{call.startedAt ? formatWhen(call.startedAt, now) : "—"}</td>
+                      <td>{call.questionCount}</td>
+                      <td>{call.needsReview ? <span className="md-pill md-pill-warn">{call.needsReview}</span> : "0"}</td>
+                      <td>
+                        <span className={`md-pill ${status.pill}`}>{status.label}</span>
+                      </td>
+                      <td className="md-table-actions">
+                        <Tooltip title="View transcript">
+                          <IconButton onClick={() => setSelectedCall(call)} aria-label={`View transcript for ${call.visitorName ?? "visitor"}`}>
+                            <VisibilityOutlined />
+                          </IconButton>
+                        </Tooltip>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <CallDrilldownDialog call={selectedCall} onClose={() => setSelectedCall(null)} />
     </>
   );
 }

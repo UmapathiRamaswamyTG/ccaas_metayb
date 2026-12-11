@@ -11,6 +11,8 @@ import {
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import RefreshOutlined from "@mui/icons-material/RefreshOutlined";
 import DeleteOutline from "@mui/icons-material/DeleteOutlineOutlined";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import LockOutlined from "@mui/icons-material/LockOutlined";
 import TravelExploreOutlined from "@mui/icons-material/TravelExploreOutlined";
 import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
 import CodeOutlined from "@mui/icons-material/CodeOutlined";
@@ -36,6 +38,7 @@ export default function ProductsPanel({
   readOnly = false,
 }: ProductsPanelProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [embedProduct, setEmbedProduct] = useState<Product | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -97,7 +100,10 @@ export default function ProductsPanel({
             <Button
               variant="contained"
               startIcon={<AddOutlined />}
-              onClick={() => setDialogOpen(true)}
+              onClick={() => {
+                setEditingProduct(null);
+                setDialogOpen(true);
+              }}
             >
               Add product
             </Button>
@@ -170,6 +176,12 @@ export default function ProductsPanel({
                       >
                         {product.websiteUrl}
                       </a>
+                      {product.demoAuth?.requiresAuth && (
+                        <small style={{ display: "flex", alignItems: "center", gap: 4, color: "#C8F58D" }}>
+                          <LockOutlined sx={{ fontSize: 13 }} />
+                          Test login: {product.demoAuth.email}
+                        </small>
+                      )}
                     </td>
 
                     <td>
@@ -206,6 +218,18 @@ export default function ProductsPanel({
                     {!readOnly && (
                       <td>
                         <div className="md-table-actions">
+                          <Tooltip title="Edit product & demo login">
+                            <IconButton
+                              size="small"
+                              onClick={() => {
+                                setEditingProduct(product);
+                                setDialogOpen(true);
+                              }}
+                            >
+                              <EditOutlined fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+
                           <Tooltip title="Get website chatbot embed code">
                             <IconButton
                               size="small"
@@ -268,10 +292,15 @@ export default function ProductsPanel({
         />
       )}
 
-      {!readOnly && (
+      {!readOnly && dialogOpen && (
         <ProductFormDialog
-          open={dialogOpen}
-          onClose={() => setDialogOpen(false)}
+          key={editingProduct?.id ?? "new"}
+          open
+          product={editingProduct}
+          onClose={() => {
+            setDialogOpen(false);
+            setEditingProduct(null);
+          }}
         />
       )}
     </section>

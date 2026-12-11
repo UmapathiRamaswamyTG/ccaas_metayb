@@ -128,6 +128,16 @@ export default function BookingsPanel({ period }: { period?: "upcoming" | "past"
                         </MenuItem>
                       ))}
                     </Select>
+                    {booking.confirmationSentAt && (
+                      <small style={{ display: "block", marginTop: 4 }}>
+                        Confirmation emailed
+                      </small>
+                    )}
+                    {booking.reminderSentAt && (
+                      <small style={{ display: "block" }}>
+                        3-min reminder sent
+                      </small>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -141,8 +141,9 @@ export default function DemoBookingFlow({
           <CheckCircleOutlined sx={{ fontSize: 48, color: "#36c3e6" }} />
           <h2>You're booked in!</h2>
           <p>
-            Our team will contact you at <strong>{email}</strong> to
-            confirm your {demo.name} demo on <strong>{bookedAt}</strong>.
+            We&apos;ve sent a confirmation email to <strong>{email}</strong> for
+            your {demo.name} demo on <strong>{bookedAt}</strong>, and you&apos;ll
+            receive a reminder 3 minutes before it starts.
           </p>
         </div>
       );
