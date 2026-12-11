@@ -14,11 +14,15 @@ import { ESCALATIONS_PATH } from "../../config/navigation";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { chimeOnceFor } from "../../utils/chime";
 import { formatElapsed } from "../../utils/date";
+import { useLiveEvents } from "./useLiveEvents";
 
 import "./IncomingCallPopup.css";
 
 const READY_POLL_MS = 3000;
 const IDLE_POLL_MS = 15000;
+// With the real-time socket connected, polling is only a safety net. It also checks the
+// workspace in (Ready only counts if seen within 30 s), so keep it under that.
+const PUSH_POLL_MS = 15000;
 const MAX_CARDS = 3;
 
 const initials = (name: string) =>
@@ -46,10 +50,12 @@ export default function IncomingCallPopup() {
   const navigate = useNavigate();
   const status = useAppSelector((state) => state.auth.user?.agentStatus ?? "offline");
   const ready = status === "ready";
+  // Calls are pushed in real time; polling only covers a dropped socket.
+  const pushed = useLiveEvents();
 
   // Keeps polling while not ready too (slower), so other tabs' changes show up.
   const { data } = useGetIncomingCallsQuery(undefined, {
-    pollingInterval: ready ? READY_POLL_MS : IDLE_POLL_MS,
+    pollingInterval: pushed ? PUSH_POLL_MS : ready ? READY_POLL_MS : IDLE_POLL_MS,
     skipPollingIfUnfocused: false,
     refetchOnMountOrArgChange: true,
   });

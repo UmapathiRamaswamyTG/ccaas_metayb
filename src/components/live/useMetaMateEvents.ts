@@ -6,9 +6,12 @@ export const METAMATE_TOPIC = "metamate";
 export type MetaMateEvent =
   | { type: "human_requested"; reason?: string | null; by?: "agent" }
   | { type: "human_joining"; name?: string }
-  | { type: "ai_paused" }
-  | { type: "ai_resumed" }
-  | { type: "ai_resume" };
+  /** MetaMate handed over to the specialist and left the call. */
+  | { type: "ai_left" }
+  /** Sent only to the specialist on handover: what was said before they joined. */
+  | { type: "handover_context"; lines: { from: "visitor" | "metamate"; text: string }[] }
+  | { type: "time_warning"; secondsLeft: number }
+  | { type: "call_ended"; by?: string };
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();

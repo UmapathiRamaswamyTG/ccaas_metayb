@@ -209,3 +209,323 @@
     border-radius: 14px;
   }
 }
+
+/* ---------- Demo now: meet MetaMate before the call ---------- */
+
+.vb-live {
+  gap: 16px;
+}
+
+.vb-live-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(200, 245, 141, 0.18);
+  background:
+    radial-gradient(260px 160px at 12% 50%, rgba(94, 230, 197, 0.18), transparent 70%),
+    radial-gradient(300px 200px at 100% 0%, rgba(124, 196, 255, 0.12), transparent 70%),
+    rgba(10, 16, 13, 0.7);
+  overflow: hidden;
+}
+
+.vb-live-orb {
+  flex: none;
+}
+
+.vb-orb {
+  --size: 112px;
+}
+
+.vb-live-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vb-live-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 245, 141, 0.3);
+  background: rgba(200, 245, 141, 0.08);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vb-live-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: vb-ping 2s ease-out infinite;
+}
+
+.vb-flow .vb-live-copy h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vb-live-copy h2 span {
+  background: linear-gradient(120deg, #c8f58d, #5ee6c5 55%, #7cc4ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vb-flow .vb-live-copy p {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.vb-perks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vb-perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(16, 24, 19, 0.8);
+}
+
+.vb-perks svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(200, 245, 141, 0.2), rgba(124, 196, 255, 0.18));
+  color: var(--primary);
+}
+
+.vb-perks span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.vb-perks strong {
+  font-size: 13px;
+}
+
+.vb-perks small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* Microphone check */
+.vb-mic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(200, 245, 141, 0.3);
+  background: rgba(16, 24, 19, 0.6);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+.vb-mic > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.vb-mic-button {
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.vb-mic-button:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: rgba(200, 245, 141, 0.06);
+}
+
+.vb-mic-button span {
+  display: grid;
+}
+
+.vb-mic-button small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.vb-mic-on {
+  border-style: solid;
+}
+
+.vb-mic-heard {
+  border-color: rgba(94, 230, 197, 0.6);
+  background: rgba(94, 230, 197, 0.08);
+}
+
+.vb-mic-heard > svg {
+  color: #5ee6c5;
+}
+
+.vb-mic-label {
+  flex: none;
+  font-weight: 600;
+}
+
+.vb-mic-meter {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+
+.vb-mic-meter i {
+  width: 5px;
+  height: 30%;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: height 0.08s linear, background 0.08s linear;
+}
+
+.vb-mic-meter i.on {
+  height: 100%;
+  background: linear-gradient(180deg, #c8f58d, #5ee6c5);
+}
+
+.vb-mic-blocked {
+  border-style: solid;
+  border-color: rgba(255, 196, 92, 0.45);
+  background: rgba(255, 196, 92, 0.08);
+  color: #ffe2a8;
+}
+
+.vb-mic-blocked > svg {
+  color: #ffd27f;
+}
+
+/* Start button */
+.vb-start.MuiButton-root {
+  min-height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #c8f58d, #5ee6c5 60%, #7cc4ff);
+  background-size: 160% 100%;
+  color: #0e1d14;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: none;
+  box-shadow: 0 12px 32px rgba(94, 230, 197, 0.28);
+  transition: background-position 0.4s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vb-start.MuiButton-root:hover {
+  background-position: 100% 0;
+  transform: translateY(-1px);
+  box-shadow: 0 16px 38px rgba(94, 230, 197, 0.36);
+}
+
+.vb-start.MuiButton-root.Mui-disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.vb-live-note {
+  justify-self: center;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+@keyframes vb-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(200, 245, 141, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgba(200, 245, 141, 0);
+  }
+}
+
+@media (max-width: 560px) {
+  .vb-live-hero {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .vb-live-pill {
+    justify-self: center;
+  }
+
+  .vb-perks {
+    gap: 6px;
+  }
+
+  .vb-perks li {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .vb-perks strong {
+    font-size: 11.5px;
+  }
+
+  .vb-perks small {
+    display: none;
+  }
+}
+
+/* In the 360px chat widget */
+.vb-compact .vb-live-hero {
+  flex-direction: column;
+  text-align: center;
+  gap: 8px;
+  padding: 14px;
+}
+
+.vb-compact .vb-orb {
+  --size: 84px;
+}
+
+.vb-compact .vb-live-pill {
+  justify-self: center;
+}
+
+.vb-compact .vb-live-copy h2 {
+  font-size: 21px;
+}
+
+.vb-compact .vb-perks {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.vb-compact .vb-perks li {
+  padding: 8px 10px;
+}
+
+.vb-compact .vb-perks svg {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+}

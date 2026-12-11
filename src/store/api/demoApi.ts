@@ -31,6 +31,8 @@ export interface CreateLiveSessionRequest {
   token: string;
   visitorName: string;
   visitorEmail?: string;
+  /** The last call started from this browser; the API ends it when this one starts. */
+  previousSessionToken?: string;
 }
 
 export interface LiveSessionJoin {
@@ -38,6 +40,17 @@ export interface LiveSessionJoin {
   participantToken: string;
   sessionToken: string;
   productName: string;
+  /** Call time limit; the call closes at `endsAt` (ISO time). */
+  maxCallMinutes?: number;
+  endsAt?: string;
+}
+
+/** Joining (or rejoining) a call from its /video-meet?token= link. */
+export interface MeetJoin extends LiveSessionJoin {
+  visitorName: string;
+  status: string;
+  endsAt?: string;
+  demoToken: string;
 }
 
 // Public endpoints: work for visitors without a login.
@@ -81,6 +94,18 @@ export const demoApi = baseApi.injectEndpoints({
       }),
     }),
 
+    joinMeet: builder.mutation<MeetJoin, string>({
+      query: (sessionToken) => ({
+        url: `/demo/meet/${encodeURIComponent(sessionToken)}/join`,
+        method: "POST",
+      }),
+      // null endsAt (after a handover) means "no countdown".
+      transformResponse: (join: Omit<MeetJoin, "endsAt"> & { endsAt: string | null }) => ({
+        ...join,
+        endsAt: join.endsAt ?? undefined,
+      }),
+    }),
+
     requestHuman: builder.mutation<
       { status: string },
       { sessionToken: string; reason?: string }
@@ -102,4 +127,5 @@ export const {
   useCreateBookingMutation,
   useCreateLiveSessionMutation,
   useRequestHumanMutation,
+  useJoinMeetMutation,
 } = demoApi;
