@@ -1,0 +1,719 @@
+/* Live demo call (visitor and specialist) */
+
+.lc-page {
+  --primary: #c8f58d;
+  --surface: #19251e;
+  --border: #34483a;
+  --muted: #98aa9c;
+  --text: #f3efe4;
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #0b0f0d;
+  color: var(--text);
+  font-family: inherit;
+  overflow: hidden;
+}
+
+.lc-page * {
+  box-sizing: border-box;
+}
+
+.lc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #1c2a21;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.lc-header strong {
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.lc-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #ff5d5d;
+  box-shadow: 0 0 10px #ff5d5d;
+  animation: lc-blink 1.6s ease-in-out infinite;
+}
+
+.lc-page-alert {
+  margin: 10px 20px 0;
+}
+
+.lc-room {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.lc-call {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 16px 20px 18px;
+}
+
+.lc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.lc-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid #22332a;
+  border-radius: 16px;
+  background: #050806;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.lc-stage-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #050806;
+}
+
+.lc-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #142019ee;
+  border: 1px solid #3d5a45;
+  color: var(--text);
+  font-size: 13px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px #0006;
+  text-align: center;
+}
+
+.lc-alert {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+}
+
+/* Side column tiles */
+
+.lc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.lc-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  flex: none;
+}
+
+.lc-tiles:empty {
+  display: none;
+}
+
+/* Stage: MetaMate "hero" while talking, the shared screen when showing */
+
+.lc-stage-video {
+  animation: lc-fade-in 0.35s ease;
+}
+
+.lc-hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 42%, #17271c, #0b120d 70%);
+  animation: lc-fade-in 0.35s ease;
+}
+
+.lc-hero .lc-ai-halo {
+  width: clamp(180px, 34vmin, 340px);
+}
+
+.lc-hero .lc-ai-face {
+  width: clamp(120px, 22vmin, 220px);
+  margin: 0;
+}
+
+.lc-hero .lc-ai-eyes span {
+  height: clamp(7px, 1.4vmin, 12px);
+}
+
+.lc-hero .lc-ai-wave {
+  height: 20px;
+  gap: 4px;
+}
+
+.lc-hero .lc-ai-wave i {
+  width: 4px;
+  height: calc(4px + var(--vol) * 16px);
+}
+
+.lc-hero .lc-tile-name {
+  position: static;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-shadow: none;
+}
+
+.lc-hero .lc-tile-name strong {
+  font-size: 18px;
+}
+
+.lc-hero .lc-tile-name span {
+  font-size: 13px;
+}
+
+/* Conversation panel (spoken + typed) */
+
+.lc-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #22332a;
+  border-radius: 14px;
+  background: #0f1612;
+  overflow: hidden;
+}
+
+.lc-chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lc-chat-empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.lc-msg {
+  max-width: 88%;
+  display: grid;
+  gap: 2px;
+}
+
+.lc-msg p {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: #18241c;
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lc-msg-who {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.lc-msg-ai .lc-msg-who {
+  color: var(--primary);
+}
+
+.lc-msg-me {
+  align-self: flex-end;
+  justify-items: end;
+}
+
+.lc-msg-me p {
+  background: #c8f58d;
+  color: #142018;
+}
+
+.lc-msg-human p {
+  background: #1f2e3a;
+}
+
+.lc-chat-error {
+  margin: 0;
+  padding: 0 12px 6px;
+  color: #ffb4b4;
+  font-size: 12px;
+}
+
+.lc-chat-input {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid #1f2d24;
+}
+
+.lc-chat-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #34483a;
+  background: #0b100d;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.lc-chat-input input:focus {
+  outline: 1px solid var(--primary);
+}
+
+.lc-chat-input button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #142018;
+  cursor: pointer;
+}
+
+.lc-chat-input button:disabled {
+  background: #2b3b30;
+  color: var(--muted);
+  cursor: default;
+}
+
+
+.lc-tile {
+  position: relative;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  border: 1px solid #22332a;
+  background: #121b15;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lc-tile.lc-speaking {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px #c8f58d33;
+}
+
+.lc-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lc-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #22362a;
+  color: var(--primary);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.lc-tile-name {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #000;
+}
+
+.lc-tile-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lc-tile-name span {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* MetaMate AI tile: --vol (0..1) follows the agent's voice */
+
+.lc-ai {
+  --vol: 0;
+  background: radial-gradient(circle at 50% 40%, #17271c, #0d140f 70%);
+}
+
+.lc-ai-halo {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #92d66a40;
+  filter: blur(30px);
+  transform: scale(calc(0.85 + var(--vol) * 0.6));
+  transition: transform 0.08s linear;
+}
+
+.lc-ai-face {
+  position: relative;
+  width: 44%;
+  aspect-ratio: 1;
+  margin-bottom: 14px;
+  border-radius: 42%;
+  border: 1px solid #b3e89a;
+  background: radial-gradient(circle at 30% 15%, #c8f58d, #629653 28%, #263e2a 60%, #101d14 85%);
+  box-shadow: 0 0 calc(20px + var(--vol) * 40px) #c8f58d40, inset 0 0 18px #c8f58d30;
+  transform: scale(calc(1 + var(--vol) * 0.06));
+  transition: transform 0.08s linear, box-shadow 0.08s linear;
+}
+
+.lc-ai-eyes {
+  position: absolute;
+  top: 40%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 14%;
+}
+
+.lc-ai-eyes span {
+  width: 18%;
+  height: 7px;
+  border-radius: 10px;
+  background: #e6ffce;
+  box-shadow: 0 0 10px #c8f58d;
+  animation: lc-eye-blink 6s infinite;
+}
+
+.lc-ai-wave {
+  position: absolute;
+  bottom: 18%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.lc-ai-wave i {
+  width: 3px;
+  height: calc(3px + var(--vol) * 11px);
+  border-radius: 4px;
+  background: #d2ffac;
+  transition: height 0.08s linear;
+}
+
+.lc-ai-speaking .lc-ai-wave i {
+  animation: lc-wave 0.9s ease-in-out infinite;
+}
+
+.lc-ai-thinking .lc-ai-eyes span {
+  animation: lc-think 1.2s ease-in-out infinite;
+}
+
+.lc-ai-paused .lc-ai-face {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+.lc-ai-paused .lc-ai-halo {
+  opacity: 0.25;
+}
+
+/* Controls */
+
+.lc-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.lc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #34483a;
+  background: #18241c;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lc-btn:hover:not(:disabled) {
+  background: #213226;
+  border-color: #4c6a53;
+}
+
+.lc-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lc-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lc-btn-wide {
+  padding: 0 20px;
+}
+
+.lc-btn-off {
+  background: #3a2020;
+  border-color: #6a3333;
+  color: #ffb4b4;
+}
+
+.lc-btn-active {
+  background: #22361f;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.lc-btn-danger {
+  background: #c93a3a;
+  border-color: #c93a3a;
+  color: #fff;
+}
+
+.lc-btn-danger:hover:not(:disabled) {
+  background: #dd4646;
+  border-color: #dd4646;
+}
+
+.lc-start-audio {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: none;
+  background: var(--primary);
+  color: #0c100e;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 30px #0008;
+}
+
+/* End screen */
+
+.lc-ended {
+  text-align: center;
+  align-items: center;
+}
+
+.lc-ended-icon {
+  color: var(--primary);
+  font-size: 48px !important;
+}
+
+@media (max-width: 820px) {
+  .lc-header {
+    padding: 10px 14px;
+  }
+
+  .lc-call {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .lc-main {
+    flex: none;
+  }
+
+  .lc-stage {
+    flex: none;
+    border-radius: 12px;
+  }
+
+  /* Talking: a compact MetaMate; sharing: the 16:9 website. */
+  .lc-stage-talk {
+    height: min(30vh, 230px);
+  }
+
+  .lc-stage-sharing {
+    aspect-ratio: 16 / 9;
+  }
+
+  .lc-hero {
+    gap: 10px;
+  }
+
+  .lc-hero .lc-ai-face {
+    width: clamp(80px, 16vh, 130px);
+  }
+
+  .lc-side {
+    flex: 1;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  .lc-tiles {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .lc-tile {
+    flex: none;
+    width: 112px;
+    border-radius: 12px;
+  }
+
+  .lc-tile-name {
+    left: 8px;
+    right: 8px;
+    bottom: 6px;
+    font-size: 11px;
+  }
+
+  .lc-tile .lc-tile-name span {
+    display: none;
+  }
+
+  .lc-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  .lc-tile .lc-ai-face {
+    margin-bottom: 18px;
+  }
+
+  .lc-chat {
+    min-height: 150px;
+  }
+
+  .lc-controls {
+    flex: none;
+    gap: 8px;
+  }
+
+  .lc-btn {
+    min-width: 46px;
+    height: 46px;
+  }
+
+  .lc-btn-wide {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .lc-banner {
+    font-size: 12px;
+    top: 8px;
+    padding: 6px 12px;
+  }
+}
+
+@keyframes lc-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lc-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes lc-eye-blink {
+  0%, 46%, 50%, 100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes lc-think {
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes lc-wave {
+  50% {
+    transform: scaleY(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-page *,
+  .lc-page *::before,
+  .lc-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.lc-ended-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

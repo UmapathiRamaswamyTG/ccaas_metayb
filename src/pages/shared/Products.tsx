@@ -1,3 +1,5 @@
+import ProductsPanel from "../../components/products/ProductsPanel";
+
 export default function Products() {
   return (
     <>
@@ -6,10 +8,7 @@ export default function Products() {
         <p>Explore products available for demonstration.</p>
       </div>
 
-      <section className="md-panel md-empty">
-        <h3>Product catalog</h3>
-        <p>Product list API integration pending.</p>
-      </section>
+      <ProductsPanel readOnly />
     </>
   );
 }

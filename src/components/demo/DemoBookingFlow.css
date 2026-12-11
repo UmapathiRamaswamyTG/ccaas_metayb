@@ -1,0 +1,211 @@
+/* Demo now / Schedule for later flow (page and chat-widget sheet) */
+
+.vb-flow {
+  --primary: #c8f58d;
+  --border: #34483a;
+  --muted: #98aa9c;
+  --text: #f3efe4;
+
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: 100%;
+  text-align: center;
+  color: var(--text);
+}
+
+.vb-flow h2 {
+  margin: 0;
+}
+
+.vb-flow p {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 13px;
+  margin: 0;
+}
+
+.vb-flow * {
+  box-sizing: border-box;
+}
+
+.md-panel.vb-panel {
+  max-width: 640px;
+}
+
+.vb-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.vb-choice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #101813;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vb-choice:hover,
+.vb-choice:focus-visible {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.vb-choice svg {
+  color: var(--primary);
+  font-size: 30px;
+}
+
+.vb-choice strong {
+  font-size: 16px;
+}
+
+.vb-choice span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vb-form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+}
+
+.vb-form h2 {
+  margin: 0;
+}
+
+.vb-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.vb-form label small {
+  color: var(--muted);
+}
+
+.vb-form input,
+.vb-form textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #101813;
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.vb-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.vb-form input:focus,
+.vb-form textarea:focus {
+  outline: 1px solid var(--primary);
+}
+
+.vb-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.vb-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vb-back:hover {
+  color: var(--text);
+}
+
+.vb-done {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+@media (max-width: 560px) {
+  .vb-choices,
+  .vb-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact: inside the 360px chat widget and on phones */
+
+.vb-compact {
+  gap: 12px;
+}
+
+.vb-compact h2 {
+  font-size: 17px;
+}
+
+.vb-compact .vb-choices,
+.vb-compact .vb-row {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.vb-compact .vb-choice {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  padding: 14px;
+}
+
+.vb-compact .vb-choice svg {
+  grid-row: span 2;
+  font-size: 26px;
+}
+
+.vb-compact .vb-form {
+  gap: 10px;
+}
+
+.vb-compact .vb-form h2 {
+  font-size: 17px;
+}
+
+.vb-compact .vb-form input,
+.vb-compact .vb-form textarea {
+  padding: 10px;
+}
+
+.vb-compact .vb-form textarea {
+  min-height: 60px;
+}
+
+@media (max-width: 560px) {
+  .md-panel.md-videobot.vb-panel {
+    padding: 24px 16px;
+    border-radius: 14px;
+  }
+}

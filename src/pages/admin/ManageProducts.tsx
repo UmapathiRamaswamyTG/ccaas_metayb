@@ -1,8 +1,6 @@
-import { useNavigate } from "react-router-dom";
+import ProductsPanel from "../../components/products/ProductsPanel";
 
 export default function ManageProducts() {
-  const navigate = useNavigate();
-
   return (
     <>
       <div className="md-heading">
@@ -15,21 +13,9 @@ export default function ManageProducts() {
         <p>
           Configure products for AI-powered demonstrations.
         </p>
-
-        <button
-          className="md-primary"
-          onClick={() =>
-            navigate("/admin/products/configure")
-          }
-        >
-          + Add product
-        </button>
       </div>
 
-      <section className="md-panel md-empty">
-        <h3>Product catalog</h3>
-        <p>Product list API integration pending.</p>
-      </section>
+      <ProductsPanel />
     </>
   );
 }

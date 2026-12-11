@@ -11,6 +11,7 @@ import {
 
 import { clearAuth } from "../../store/slices/authSlice";
 import { baseApi } from "../../store/api/baseApi";
+import { useLogoutMutation } from "../../store/api/authApi";
 import { getUserRole } from "../../config/roles";
 
 interface HeaderProps {
@@ -27,6 +28,12 @@ export default function Header({
     (state) => state.auth.user
   );
 
+  const refreshToken = useAppSelector(
+    (state) => state.auth.refreshToken
+  );
+
+  const [logout] = useLogoutMutation();
+
   const role = getUserRole(user);
 
   const email = user?.email || "";
@@ -42,7 +49,14 @@ export default function Header({
     .join("")
     .toUpperCase();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      // Revoke the tokens on the server; sign out locally even if this fails.
+      await logout({ refreshToken }).unwrap();
+    } catch {
+      // Ignore: the local session is cleared below.
+    }
+
     dispatch(clearAuth());
     dispatch(baseApi.util.resetApiState());
 
