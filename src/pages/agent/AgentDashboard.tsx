@@ -2,26 +2,34 @@ import VideoCallOutlined from "@mui/icons-material/VideoCallOutlined";
 import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import HeadsetMicOutlined from "@mui/icons-material/HeadsetMicOutlined";
 import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
+import { Alert } from "@mui/material";
 
 import { useAppSelector } from "../../store/hooks";
-import { useGetLiveSessionsQuery } from "../../store/api/liveApi";
+import { useGetIncomingCallsQuery, useGetLiveSessionsQuery } from "../../store/api/liveApi";
+import type { LiveSessionStatus } from "../../store/api/liveApi";
 import { useGetBookingsQuery } from "../../store/api/bookingsApi";
 import AIWelcomeCard from "../../components/dashboard/AIWelcomeCard";
 import StatCard from "../../components/dashboard/StatCard";
 import DemoSessionCard from "../../components/dashboard/DemoSessionCard";
+
+const SESSION_STATUSES: LiveSessionStatus[] = ["human_joined", "ended"];
 
 export default function AgentDashboard() {
   const user = useAppSelector((state) => state.auth.user);
 
   const name = user?.email?.split("@")[0]?.split(/[._-]/)[0] || "Agent";
 
-  const { data: waiting } = useGetLiveSessionsQuery(["human_requested"], {
+  const { data: incoming, isError: incomingError } = useGetIncomingCallsQuery(undefined, {
     pollingInterval: 10000,
   });
-  const { data: bookings } = useGetBookingsQuery();
+  const { data: sessions, isLoading, isError } = useGetLiveSessionsQuery(SESSION_STATUSES, { pollingInterval: 10000 });
+  const { data: bookings, isError: bookingsError } = useGetBookingsQuery();
   const openBookings = bookings?.filter(
-    (b) => b.status === "new" || b.status === "contacted"
+    (b) => (b.status === "new" || b.status === "contacted") && new Date(b.preferredAt).getTime() >= Date.now()
   ).length;
+  const mySessions = sessions?.filter((session) => session.humanAgentEmail?.toLowerCase() === user?.email?.toLowerCase());
+  const recentSessions = mySessions?.slice().sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "")).slice(0, 5)
+    .map((session) => ({ id: session.id, product: session.productName, prospect: session.visitorName, status: session.status.replaceAll("_", " ") }));
 
   return (
     <>
@@ -39,38 +47,42 @@ export default function AgentDashboard() {
 
       <AIWelcomeCard />
 
+      {(incomingError || bookingsError || isError) && <Alert severity="error" sx={{ mb: 2 }}>Some overview data could not be loaded. Please refresh to retry.</Alert>}
+
       <div className="md-stats">
         <StatCard
-          title="Assigned demos"
+          title="My live calls"
+          value={mySessions?.filter((session) => session.status === "human_joined").length}
           icon={<VideoCallOutlined />}
-          description="Your demo sessions"
+          description="Calls you have joined"
         />
 
         <StatCard
           title="Upcoming demos"
           icon={<CalendarMonthOutlined />}
           value={openBookings}
-          description="Scheduled, not yet completed"
+          description="Team bookings scheduled for later"
           color="#E8C77B"
         />
 
         <StatCard
-          title="Escalations"
+          title="Live Demo"
           icon={<HeadsetMicOutlined />}
-          value={waiting?.length}
+          value={incoming?.sessions.length}
           description="Live calls waiting for you"
           color="#B8A5ED"
         />
 
         <StatCard
-          title="Completed demos"
+          title="Ended demos"
+          value={mySessions?.filter((session) => session.status === "ended").length}
           icon={<HistoryOutlined />}
-          description="Completed sessions"
+          description="Your ended live sessions"
           color="#91D6B0"
         />
       </div>
 
-      <DemoSessionCard title="My demo sessions" />
+      <DemoSessionCard title="My demo sessions" sessions={recentSessions} loading={isLoading} error={isError} />
     </>
   );
 }

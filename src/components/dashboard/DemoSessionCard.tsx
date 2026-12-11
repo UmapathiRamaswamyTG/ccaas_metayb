@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import VideoCallOutlined from "@mui/icons-material/VideoCallOutlined";
+import { Alert, CircularProgress } from "@mui/material";
 
 export interface DemoSession {
   id: string;
@@ -11,11 +12,15 @@ export interface DemoSession {
 interface DemoSessionCardProps {
   title?: string;
   sessions?: DemoSession[];
+  loading?: boolean;
+  error?: boolean;
 }
 
 export default function DemoSessionCard({
   title = "Recent demo sessions",
   sessions,
+  loading,
+  error,
 }: DemoSessionCardProps) {
   const navigate = useNavigate();
 
@@ -29,13 +34,15 @@ export default function DemoSessionCard({
 
         <button
           className="md-secondary"
-          onClick={() => navigate("/demos")}
+          onClick={() => navigate("/escalations")}
         >
           View all →
         </button>
       </div>
 
-      {!sessions?.length ? (
+      {loading ? <div className="md-empty"><CircularProgress size={24} /></div> : error ? (
+        <Alert severity="error">Could not load demo sessions. Please try again.</Alert>
+      ) : !sessions?.length ? (
         <div className="md-empty">
           <VideoCallOutlined
             sx={{

@@ -668,6 +668,7 @@
 
 .md-crawl-form input,
 .md-dialog-form input,
+.md-dialog-form select,
 .md-dialog-form textarea {
   width: 100%;
   padding: 12px;
@@ -681,6 +682,7 @@
 
 .md-crawl-form input:focus,
 .md-dialog-form input:focus,
+.md-dialog-form select:focus,
 .md-dialog-form textarea:focus {
   outline: 1px solid var(--primary);
 }
@@ -809,6 +811,67 @@
 .md-status-failed {
   background: #3a2020;
   color: #ffb4b4;
+}
+
+.md-status-ready {
+  background: #22361f;
+  color: var(--primary);
+}
+
+.md-status-busy {
+  background: #3a331d;
+  color: #f5b84d;
+}
+
+.md-status-offline {
+  background: #24302a;
+  color: var(--muted);
+}
+
+.md-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.md-filter-bar-3 {
+  grid-template-columns: minmax(240px, 1.6fr) repeat(2, minmax(160px, 1fr));
+}
+
+.md-filter-bar input,
+.md-filter-bar select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #101813;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.md-filter-bar input:focus,
+.md-filter-bar select:focus {
+  outline: 1px solid var(--primary);
+}
+
+.md-agent-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.md-you-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--primary);
+  background: #c8f58d1a;
+  border: 1px solid #c8f58d35;
 }
 
 /* Live demo statuses (Escalations): labels are sentences, not one word */
@@ -1317,7 +1380,8 @@
   }
 
   .md-crawl-form,
-  .md-dialog-row {
+  .md-dialog-row,
+  .md-filter-bar {
     grid-template-columns: 1fr;
   }
 

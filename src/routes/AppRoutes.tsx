@@ -41,8 +41,6 @@ import KnowledgeBase from "../pages/admin/KnowledgeBase";
 import ManageProducts from "../pages/admin/ManageProducts";
 import ManageAgents from "../pages/admin/ManageAgents";
 import Escalations from "../pages/agent/Escalations";
-import DemoSessions from "../pages/shared/DemoSessions";
-import DemoHistory from "../pages/shared/DemoHistory";
 import Analytics from "../pages/shared/Analytics";
 import DashboardLayout from "../components/layout/DashboardLayout";
 import Products from "../pages/shared/Products";
@@ -178,9 +176,9 @@ export default function AppRoutes() {
             {/* Shared routes */}
             <Route path={ESCALATIONS_PATH} element={<Escalations />} />
 
-            <Route path="/demos" element={<DemoSessions />} />
+            <Route path="/demos" element={<Navigate to={`${ESCALATIONS_PATH}?tab=upcoming`} replace />} />
 
-            <Route path="/history" element={<DemoHistory />} />
+            <Route path="/history" element={<Navigate to={`${ESCALATIONS_PATH}?tab=past`} replace />} />
 
             <Route path="/analytics" element={<Analytics />} />
           </Route>
