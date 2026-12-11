@@ -5,10 +5,14 @@ import TaskAltOutlined from "@mui/icons-material/TaskAltOutlined";
 import ReportProblemOutlined from "@mui/icons-material/ReportProblemOutlined";
 import TrendingUpOutlined from "@mui/icons-material/TrendingUpOutlined";
 
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import { IconButton, Tooltip } from "@mui/material";
+
 import StatCard from "../../components/dashboard/StatCard";
 import QuestionBreakdownChart from "../../components/analytics/QuestionBreakdownChart";
-import { useGetAnalyticsSummaryQuery } from "../../store/api/analyticsApi";
-import type { QuestionChannel } from "../../store/api/analyticsApi";
+import CallDrilldownDialog from "../../components/analytics/CallDrilldownDialog";
+import { useGetAnalyticsCallsQuery, useGetAnalyticsSummaryQuery } from "../../store/api/analyticsApi";
+import type { CallAnalytics, QuestionChannel } from "../../store/api/analyticsApi";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { formatDateTime } from "../../utils/date";
 
@@ -37,10 +41,13 @@ const CHANNEL_FILTERS: { value: QuestionChannel | "all"; label: string }[] = [
 
 export default function Analytics() {
   const [channel, setChannel] = useState<QuestionChannel | "all">("all");
+  const [selectedCall, setSelectedCall] = useState<CallAnalytics | null>(null);
 
   const { data, isLoading, isError, error } = useGetAnalyticsSummaryQuery(
     channel === "all" ? undefined : { channel }
   );
+
+  const { data: calls, isLoading: callsLoading, isError: callsError } = useGetAnalyticsCallsQuery();
 
   const answerRatePct = data?.answerRate != null ? Math.round(data.answerRate * 100) : undefined;
 
@@ -192,6 +199,76 @@ export default function Analytics() {
           </section>
         </>
       )}
+
+      <section className="md-panel" style={{ marginTop: 20 }}>
+        <div className="md-section-header">
+          <div>
+            <h3>Live call drill-down</h3>
+            <p className="md-hint" style={{ marginTop: 4 }}>
+              Every live call, with its own question-and-answer transcript.
+            </p>
+          </div>
+        </div>
+
+        {callsError ? (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Could not load live calls. Please refresh to retry.
+          </Alert>
+        ) : callsLoading ? (
+          <div className="md-empty">
+            <CircularProgress size={24} />
+          </div>
+        ) : !calls || calls.length === 0 ? (
+          <div className="md-empty">
+            <p>No live calls with recorded questions yet.</p>
+          </div>
+        ) : (
+          <div className="md-table-wrap">
+            <table className="md-table">
+              <thead>
+                <tr>
+                  <th>Visitor</th>
+                  <th>Product</th>
+                  <th>Started</th>
+                  <th>Questions</th>
+                  <th>Needs review</th>
+                  <th>Status</th>
+                  <th className="md-th-actions">Transcript</th>
+                </tr>
+              </thead>
+              <tbody>
+                {calls.map((call) => (
+                  <tr key={call.liveSessionId}>
+                    <td>
+                      <strong>{call.visitorName ?? "—"}</strong>
+                      {call.visitorEmail && <small>{call.visitorEmail}</small>}
+                    </td>
+                    <td>{call.productName ?? "—"}</td>
+                    <td>{call.startedAt ? formatDateTime(call.startedAt) : "—"}</td>
+                    <td>{call.questionCount}</td>
+                    <td>{call.needsReview}</td>
+                    <td>
+                      <span className={`md-status md-status-${call.status ?? "ended"}`}>
+                        <i />
+                        {(call.status ?? "ended").replaceAll("_", " ")}
+                      </span>
+                    </td>
+                    <td className="md-table-actions">
+                      <Tooltip title="View transcript">
+                        <IconButton onClick={() => setSelectedCall(call)}>
+                          <VisibilityOutlined />
+                        </IconButton>
+                      </Tooltip>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <CallDrilldownDialog call={selectedCall} onClose={() => setSelectedCall(null)} />
     </>
   );
 }

@@ -50,6 +50,31 @@ export interface SummaryFilters {
   to?: string;
 }
 
+export interface CallAnalytics {
+  liveSessionId: string;
+  productId: string | null;
+  productName: string | null;
+  visitorName: string | null;
+  visitorEmail: string | null;
+  status: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  questionCount: number;
+  answered: number;
+  needsReview: number;
+  firstAskedAt: string;
+  lastAskedAt: string;
+}
+
+export interface CallFilters {
+  departmentId?: number;
+  productId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export const analyticsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getAnalyticsSummary: builder.query<AnalyticsSummary, SummaryFilters | void>({
@@ -59,9 +84,31 @@ export const analyticsApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Analytics"],
     }),
+
+    getAnalyticsCalls: builder.query<CallAnalytics[], CallFilters | void>({
+      query: (filters) => ({
+        url: "/analytics/calls",
+        params: filters ?? undefined,
+      }),
+      transformResponse: (response: { calls: CallAnalytics[] }) => response.calls,
+      providesTags: ["Analytics"],
+    }),
+
+    getAnalyticsQuestionsForCall: builder.query<QuestionAnalytics[], string>({
+      query: (liveSessionId) => ({
+        url: "/analytics/questions",
+        params: { liveSessionId, limit: 200 },
+      }),
+      transformResponse: (response: { questions: QuestionAnalytics[] }) => response.questions,
+      providesTags: ["Analytics"],
+    }),
   }),
 
   overrideExisting: false,
 });
 
-export const { useGetAnalyticsSummaryQuery } = analyticsApi;
+export const {
+  useGetAnalyticsSummaryQuery,
+  useGetAnalyticsCallsQuery,
+  useGetAnalyticsQuestionsForCallQuery,
+} = analyticsApi;
