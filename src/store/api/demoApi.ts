@@ -106,6 +106,13 @@ export const demoApi = baseApi.injectEndpoints({
       }),
     }),
 
+    endVisitorSession: builder.mutation<void, string>({
+      query: (sessionToken) => ({
+        url: `/demo/sessions/${encodeURIComponent(sessionToken)}/end`,
+        method: "POST",
+      }),
+    }),
+
     requestHuman: builder.mutation<
       { status: string },
       { sessionToken: string; reason?: string }
@@ -127,5 +134,6 @@ export const {
   useCreateBookingMutation,
   useCreateLiveSessionMutation,
   useRequestHumanMutation,
+  useEndVisitorSessionMutation,
   useJoinMeetMutation,
 } = demoApi;
