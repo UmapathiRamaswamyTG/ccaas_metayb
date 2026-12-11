@@ -17,6 +17,8 @@ export interface Booking {
   timezone: string | null;
   notes: string | null;
   status: BookingStatus;
+  confirmationSentAt?: string | null;
+  reminderSentAt?: string | null;
   createdAt: string;
 }
 
